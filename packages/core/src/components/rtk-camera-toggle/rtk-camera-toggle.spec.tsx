@@ -13,16 +13,12 @@ import { RtkCameraToggle } from './rtk-camera-toggle';
 const device = (kind: MediaDeviceKind, deviceId: string, label: string) =>
   ({ kind, deviceId, label, groupId: '' } as MediaDeviceInfo);
 
-async function createToggle({
+function createMeeting({
   devices = [],
   selected,
-  hideDeviceSelectionMenu = false,
-  mirrorVideo = false,
 }: {
   devices?: MediaDeviceInfo[];
   selected?: MediaDeviceInfo;
-  hideDeviceSelectionMenu?: boolean;
-  mirrorVideo?: boolean;
 } = {}) {
   let currentDevice = selected;
   const self = Object.assign(new EventEmitter(), {
@@ -43,6 +39,18 @@ async function createToggle({
     meta: { viewType: 'GROUP_CALL' },
     __internals__: { logger: { info: jest.fn(), warn: jest.fn() } },
   };
+  return { meeting, self };
+}
+
+async function createToggle({
+  hideDeviceSelectionMenu = false,
+  mirrorVideo = false,
+  ...meetingOptions
+}: Parameters<typeof createMeeting>[0] & {
+  hideDeviceSelectionMenu?: boolean;
+  mirrorVideo?: boolean;
+} = {}) {
+  const { meeting, self } = createMeeting(meetingOptions);
   const page = await newSpecPage({
     components: [RtkCameraToggle, RtkControlbarButton, RtkIcon, RtkMenu, RtkSwitch],
     template: () =>
@@ -131,6 +139,57 @@ describe('<rtk-camera-toggle> device menu', () => {
     expect(root.querySelector('.empty-devices')).toBeNull();
     expect(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).toHaveLength(1);
     expect(self.getVideoDevices).toHaveBeenCalledTimes(1);
+    page.root.remove();
+  });
+
+  it('refreshes the device list when camera permission is accepted', async () => {
+    const { page, self } = await createToggle();
+    const root = page.root.shadowRoot;
+    expect(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).toHaveLength(0);
+
+    self.getVideoDevices.mockResolvedValue([device('videoinput', 'usb', 'USB camera')]);
+    self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'ACCEPTED' });
+    self.emit('mediaPermissionUpdate', { kind: 'video', message: 'DENIED' });
+    await page.waitForChanges();
+
+    expect(self.getVideoDevices).toHaveBeenCalledTimes(1);
+    expect(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).toHaveLength(0);
+
+    self.emit('mediaPermissionUpdate', { kind: 'video', message: 'ACCEPTED' });
+    await self.getVideoDevices.mock.results[1].value;
+    await page.waitForChanges();
+
+    expect(
+      Array.from(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).map((el) =>
+        el.textContent.trim()
+      )
+    ).toEqual(['USB camera']);
+    expect(root.querySelector('.empty-devices')).toBeNull();
+    page.root.remove();
+  });
+
+  it('ignores a device refresh that finishes after the meeting is replaced', async () => {
+    const { page, self } = await createToggle();
+    let finishStaleRefresh: (devices: MediaDeviceInfo[]) => void;
+    self.getVideoDevices.mockReturnValue(
+      new Promise<MediaDeviceInfo[]>((resolve) => {
+        finishStaleRefresh = resolve;
+      })
+    );
+    self.emit('mediaPermissionUpdate', { kind: 'video', message: 'ACCEPTED' });
+
+    const next = createMeeting({ devices: [device('videoinput', 'new', 'New camera')] });
+    page.root.meeting = next.meeting;
+    await page.waitForChanges();
+    finishStaleRefresh([device('videoinput', 'old', 'Old camera')]);
+    await new Promise((resolve) => setTimeout(resolve));
+    await page.waitForChanges();
+
+    expect(
+      Array.from(page.root.shadowRoot.querySelectorAll('rtk-menu-item[role=menuitemradio]')).map(
+        (el) => el.textContent.trim()
+      )
+    ).toEqual(['New camera']);
     page.root.remove();
   });
 

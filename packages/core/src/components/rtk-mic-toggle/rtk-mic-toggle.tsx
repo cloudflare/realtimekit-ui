@@ -45,6 +45,9 @@ export class RtkMicToggle {
   private mediaPermissionUpdateListener = ({ kind, message }) => {
     if (kind === 'audio') {
       this.micPermission = message;
+      if (message === 'ACCEPTED') {
+        void this.refreshDevices();
+      }
     }
   };
 
@@ -119,7 +122,8 @@ export class RtkMicToggle {
     );
   }
 
-  private async refreshDevices(meeting: Meeting) {
+  private async refreshDevices() {
+    const meeting = this.meeting;
     if (!meeting) return;
     const [audioDevices, speakerDevices] = await Promise.all([
       meeting.self.getAudioDevices(),
@@ -159,7 +163,7 @@ export class RtkMicToggle {
         'permissionsUpdate',
         this.meetingPermissionsUpdateListener
       );
-      void this.refreshDevices(meeting);
+      void this.refreshDevices();
     }
   }
 
@@ -274,6 +278,7 @@ export class RtkMicToggle {
     }
 
     const { tooltipLabel, label, icon, classList, showWarning, disable } = this.getState();
+    const hideSpeakers = isFirefox(this.meeting);
 
     return (
       <Host title={label}>
@@ -329,28 +334,28 @@ export class RtkMicToggle {
                     )}
                   </rtk-menu-item>
                 ))}
-                <div class="menu-divider" role="separator" />
-                {this.speakerDevices.length === 0 && (
+                {!hideSpeakers && <div class="menu-divider" role="separator" />}
+                {!hideSpeakers && this.speakerDevices.length === 0 && (
                   <div class="empty-devices">{this.t('not_found_speaker')}</div>
                 )}
-                {this.speakerDevices.map((device) => (
-                  <rtk-menu-item
-                    role="menuitemradio"
-                    aria-checked={String(
-                      this.currentDevices?.speaker?.deviceId === device.deviceId
-                    )}
-                    aria-disabled={String(isFirefox(this.meeting))}
-                    tabIndex={isFirefox(this.meeting) ? -1 : 0}
-                    title={device.label}
-                    onClick={() => void this.setDevice(device)}
-                    onKeyDown={this.handleDeviceKeyDown}
-                  >
-                    <span class="device-label">{device.label}</span>
-                    {this.currentDevices?.speaker?.deviceId === device.deviceId && (
-                      <rtk-icon icon={this.iconPack.checkmark} size="sm" slot="end" />
-                    )}
-                  </rtk-menu-item>
-                ))}
+                {!hideSpeakers &&
+                  this.speakerDevices.map((device) => (
+                    <rtk-menu-item
+                      role="menuitemradio"
+                      aria-checked={String(
+                        this.currentDevices?.speaker?.deviceId === device.deviceId
+                      )}
+                      tabIndex={0}
+                      title={device.label}
+                      onClick={() => void this.setDevice(device)}
+                      onKeyDown={this.handleDeviceKeyDown}
+                    >
+                      <span class="device-label">{device.label}</span>
+                      {this.currentDevices?.speaker?.deviceId === device.deviceId && (
+                        <rtk-icon icon={this.iconPack.checkmark} size="sm" slot="end" />
+                      )}
+                    </rtk-menu-item>
+                  ))}
                 <div
                   class={{
                     'additional-menu-items': true,

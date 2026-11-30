@@ -74,10 +74,6 @@ rtk-menu-item:focus-visible {
   outline-offset: -2px;
 }
 
-rtk-menu-item[aria-disabled='true'] {
-  @apply text-text-600 cursor-not-allowed;
-}
-
 .device-label {
   @apply min-w-0;
   overflow-wrap: anywhere;

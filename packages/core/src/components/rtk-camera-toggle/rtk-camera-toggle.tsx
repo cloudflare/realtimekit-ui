@@ -42,6 +42,9 @@ export class RtkCameraToggle {
   private mediaPermissionUpdateListener = ({ kind, message }) => {
     if (kind === 'video') {
       this.cameraPermission = message;
+      if (message === 'ACCEPTED') {
+        void this.refreshDevices();
+      }
     }
   };
 
@@ -119,7 +122,8 @@ export class RtkCameraToggle {
     );
   }
 
-  private async refreshDevices(meeting: Meeting) {
+  private async refreshDevices() {
+    const meeting = this.meeting;
     if (!meeting) return;
     const videoDevices = await meeting.self.getVideoDevices();
     if (meeting !== this.meeting) return;
@@ -151,7 +155,7 @@ export class RtkCameraToggle {
         'permissionsUpdate',
         this.meetingPermissionsUpdateListener
       );
-      void this.refreshDevices(meeting);
+      void this.refreshDevices();
     }
   }
 

@@ -8,19 +8,17 @@ import { RtkMicToggle } from './rtk-mic-toggle';
 const device = (kind: MediaDeviceKind, deviceId: string, label: string) =>
   ({ kind, deviceId, label, groupId: '' } as MediaDeviceInfo);
 
-async function createToggle({
+function createMeeting({
   inputs = [],
   outputs = [],
   selectedAudio,
   selectedSpeaker,
-  hideDeviceSelectionMenu = false,
   firefox = false,
 }: {
   inputs?: MediaDeviceInfo[];
   outputs?: MediaDeviceInfo[];
   selectedAudio?: MediaDeviceInfo;
   selectedSpeaker?: MediaDeviceInfo;
-  hideDeviceSelectionMenu?: boolean;
   firefox?: boolean;
 } = {}) {
   let currentDevices = { audio: selectedAudio, speaker: selectedSpeaker };
@@ -48,6 +46,14 @@ async function createToggle({
       browserSpecs: { isFirefox: jest.fn(() => firefox) },
     },
   };
+  return { meeting, self };
+}
+
+async function createToggle({
+  hideDeviceSelectionMenu = false,
+  ...meetingOptions
+}: Parameters<typeof createMeeting>[0] & { hideDeviceSelectionMenu?: boolean } = {}) {
+  const { meeting, self } = createMeeting(meetingOptions);
   const page = await newSpecPage({
     components: [RtkMicToggle, RtkControlbarButton, RtkMenu],
     template: () => h('rtk-mic-toggle', { meeting, hideDeviceSelectionMenu }),
@@ -126,6 +132,58 @@ describe('<rtk-mic-toggle> device menu', () => {
     page.root.remove();
   });
 
+  it('refreshes the device list when microphone permission is accepted', async () => {
+    const { page, self } = await createToggle();
+    const root = page.root.shadowRoot;
+    expect(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).toHaveLength(0);
+
+    self.getAudioDevices.mockResolvedValue([device('audioinput', 'mic', 'Desk microphone')]);
+    self.getSpeakerDevices.mockResolvedValue([device('audiooutput', 'speaker', 'Headphones')]);
+    self.emit('mediaPermissionUpdate', { kind: 'video', message: 'ACCEPTED' });
+    self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'DENIED' });
+    await page.waitForChanges();
+
+    expect(self.getAudioDevices).toHaveBeenCalledTimes(1);
+    expect(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).toHaveLength(0);
+
+    self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'ACCEPTED' });
+    await self.getSpeakerDevices.mock.results[1].value;
+    await page.waitForChanges();
+
+    expect(
+      Array.from(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).map((el) =>
+        el.textContent.trim()
+      )
+    ).toEqual(['Desk microphone', 'Headphones']);
+    expect(root.querySelectorAll('.empty-devices')).toHaveLength(0);
+    page.root.remove();
+  });
+
+  it('ignores a device refresh that finishes after the meeting is replaced', async () => {
+    const { page, self } = await createToggle();
+    let finishStaleRefresh: (devices: MediaDeviceInfo[]) => void;
+    self.getAudioDevices.mockReturnValue(
+      new Promise<MediaDeviceInfo[]>((resolve) => {
+        finishStaleRefresh = resolve;
+      })
+    );
+    self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'ACCEPTED' });
+
+    const next = createMeeting({ inputs: [device('audioinput', 'new', 'New microphone')] });
+    page.root.meeting = next.meeting;
+    await page.waitForChanges();
+    finishStaleRefresh([device('audioinput', 'old', 'Old microphone')]);
+    await new Promise((resolve) => setTimeout(resolve));
+    await page.waitForChanges();
+
+    expect(
+      Array.from(page.root.shadowRoot.querySelectorAll('rtk-menu-item[role=menuitemradio]')).map(
+        (el) => el.textContent.trim()
+      )
+    ).toEqual(['New microphone']);
+    page.root.remove();
+  });
+
   it('selects an input or output without toggling the microphone', async () => {
     const first = device('audioinput', 'first', 'Built-in microphone');
     const second = device('audioinput', 'second', 'External microphone');
@@ -158,17 +216,38 @@ describe('<rtk-mic-toggle> device menu', () => {
     page.root.remove();
   });
 
-  it('shows speakers but prevents selection in Firefox', async () => {
+  it('does not list speakers in Firefox', async () => {
+    const mic = device('audioinput', 'mic', 'Desk microphone');
     const speaker = device('audiooutput', 'speaker', 'Headphones');
-    const { page, self } = await createToggle({ outputs: [speaker], firefox: true });
-    const row = page.root.shadowRoot.querySelector<HTMLElement>(
-      'rtk-menu-item[role=menuitemradio]'
-    );
+    const { page, self } = await createToggle({
+      inputs: [mic],
+      outputs: [speaker],
+      selectedSpeaker: speaker,
+      firefox: true,
+    });
+    const root = page.root.shadowRoot;
+    const items = Array.from(root.querySelectorAll<HTMLElement>('rtk-menu-item'));
 
-    expect(row.getAttribute('aria-disabled')).toBe('true');
-    expect(row.tabIndex).toBe(-1);
-    row.click();
-    expect(self.setDevice).not.toHaveBeenCalled();
+    expect(items.map((item) => item.textContent.trim())).toEqual(['Desk microphone']);
+    expect(root.querySelectorAll('.menu-divider')).toHaveLength(0);
+
+    self.emit('deviceListUpdate', { devices: [mic, speaker] });
+    await page.waitForChanges();
+
+    expect(
+      Array.from(root.querySelectorAll('rtk-menu-item')).map((item) => item.textContent.trim())
+    ).toEqual(['Desk microphone']);
+    page.root.remove();
+  });
+
+  it('does not show the speaker empty state in Firefox', async () => {
+    const { page } = await createToggle({ firefox: true });
+    const root = page.root.shadowRoot;
+
+    expect(Array.from(root.querySelectorAll('.empty-devices')).map((el) => el.textContent)).toEqual(
+      ['No microphone found']
+    );
+    expect(root.querySelectorAll('.menu-divider')).toHaveLength(0);
     page.root.remove();
   });
 
