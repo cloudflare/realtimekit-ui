@@ -1,3 +1,10 @@
+# [2.2.0-staging.10](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.9...@cloudflare/realtimekit-ui-v2.2.0-staging.10) (2026-11-30)
+
+
+### Bug Fixes
+
+* **rtk-screenshare-view:** when a viewer reconnects, they do not inform sharer of their state ([#227](https://github.com/cloudflare/realtimekit-ui/issues/227)) ([02996eb](https://github.com/cloudflare/realtimekit-ui/commit/02996ebd85cbd7b932ffdad969a8f8b61538b988))
+
 # [2.2.0-staging.9](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.8...@cloudflare/realtimekit-ui-v2.2.0-staging.9) (2026-11-30)
 
 
