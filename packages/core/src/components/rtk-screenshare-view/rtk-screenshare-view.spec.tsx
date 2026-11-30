@@ -3,6 +3,7 @@ import { newSpecPage } from '@stencil/core/testing';
 import { EventEmitter } from 'events';
 import { defaultIconPack, IconPack } from '../../lib/icons';
 import { RtkI18n, useLanguage } from '../../lib/lang';
+import { Overrides } from '../../lib/overrides';
 import { Meeting, Peer } from '../../types/rtk-client';
 import { RtkButton } from '../rtk-button/rtk-button';
 import { RtkIcon } from '../rtk-icon/rtk-icon';
@@ -77,11 +78,13 @@ async function createVisibilityView({
   remote = false,
   viewerNames = [],
   maxVisibleViewerAvatars,
+  overrides,
   t = useLanguage(),
 }: {
   remote?: boolean;
   viewerNames?: string[];
   maxVisibleViewerAvatars?: number;
+  overrides?: Overrides;
   t?: RtkI18n;
 } = {}) {
   const screenShareTrack = { id: 'screen-track', kind: 'video' } as MediaStreamTrack;
@@ -126,6 +129,7 @@ async function createVisibilityView({
         participant: participant as unknown as Peer,
         t,
         ...(maxVisibleViewerAvatars === undefined ? {} : { maxVisibleViewerAvatars }),
+        ...(overrides === undefined ? {} : { overrides }),
       }),
   });
   const root = page.root;
@@ -804,6 +808,125 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     expect(joined.listenerCount('participantLeft')).toBe(0);
     expect(meeting.meta.listenerCount('selfTabUpdate')).toBe(0);
     expect(meeting.meta.listenerCount('activeTabUpdate')).toBe(0);
+  });
+});
+
+describe('<rtk-screenshare-view> disableScreenshareVisibilityTracking override', () => {
+  it('shows no visibility status to the sharer when the override is true', async () => {
+    const { page, root, meeting } = await createVisibilityView({
+      viewerNames: ['alice', 'bob'],
+      overrides: { disableScreenshareVisibilityTracking: true },
+    });
+
+    expect(root.shadowRoot.querySelector('.validation-status')).toBeNull();
+    expect(root.shadowRoot.querySelector('.validation-border')).toBeNull();
+
+    reportViewerVisibility(meeting.participants, 'alice', true);
+    await page.waitForChanges();
+    expect(root.shadowRoot.querySelector('.validation-status')).toBeNull();
+    expect(root.shadowRoot.querySelector('.validation-border')).toBeNull();
+  });
+
+  it('does not tell the sharer that this viewer is viewing when the override is true', async () => {
+    const { page, video, screenShareTrack, meeting, broadcastMessage } = await createVisibilityView(
+      { remote: true, overrides: { disableScreenshareVisibilityTracking: true } }
+    );
+    setPlayingVideoTrack(video, screenShareTrack);
+
+    video.dispatchEvent(new Event('playing'));
+    video.dispatchEvent(new Event('loadeddata'));
+    meeting.meta.emit('selfTabUpdate');
+    await page.waitForChanges();
+
+    expect(broadcastMessage).not.toHaveBeenCalled();
+  });
+
+  it('hides the status from the sharer when the override is turned on during a share', async () => {
+    const { page, root, meeting } = await createVisibilityView({ viewerNames: ['alice', 'bob'] });
+    reportViewerVisibility(meeting.participants, 'alice', true);
+    await page.waitForChanges();
+    expect(root.shadowRoot.querySelector('.validation-status').textContent).toContain(
+      'Not currently viewing:'
+    );
+
+    root.overrides = { disableScreenshareVisibilityTracking: true };
+    await page.waitForChanges();
+    expect(root.shadowRoot.querySelector('.validation-status')).toBeNull();
+    expect(root.shadowRoot.querySelector('.validation-border')).toBeNull();
+
+    reportViewerVisibility(meeting.participants, 'bob', true);
+    await page.waitForChanges();
+    expect(root.shadowRoot.querySelector('.validation-status')).toBeNull();
+  });
+
+  it('tells the sharer that viewing stopped when the override is turned on while viewing', async () => {
+    const { page, root, video, screenShareTrack, broadcastMessage } = await createVisibilityView({
+      remote: true,
+    });
+    setPlayingVideoTrack(video, screenShareTrack);
+    video.dispatchEvent(new Event('playing'));
+    await page.waitForChanges();
+    expect(broadcastMessage).toHaveBeenCalledTimes(1);
+
+    root.overrides = { disableScreenshareVisibilityTracking: true };
+    await page.waitForChanges();
+    expect(broadcastMessage).toHaveBeenCalledTimes(2);
+    expect(broadcastMessage).toHaveBeenLastCalledWith(
+      SCREEN_SHARE_VISIBILITY_MESSAGE,
+      { sharerId: 'sharer', producerId: 'producer-1', visible: false },
+      { participantIds: ['sharer'] }
+    );
+
+    video.dispatchEvent(new Event('playing'));
+    await page.waitForChanges();
+    expect(broadcastMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the status to the sharer again when the override is turned off during a share', async () => {
+    const { page, root } = await createVisibilityView({
+      viewerNames: ['alice', 'bob'],
+      overrides: { disableScreenshareVisibilityTracking: true },
+    });
+
+    root.overrides = { disableScreenshareVisibilityTracking: false };
+    await page.waitForChanges();
+
+    const status = root.shadowRoot.querySelector('.validation-status');
+    expect(status.textContent.trim()).toBe('No one is viewing your screen.');
+    expect(
+      root.shadowRoot.querySelector('.validation-border').classList.contains('none-active')
+    ).toBe(true);
+  });
+
+  it('tells the sharer that this viewer is viewing when the override is turned off while the video plays', async () => {
+    const { page, root, video, screenShareTrack, broadcastMessage } = await createVisibilityView({
+      remote: true,
+      overrides: { disableScreenshareVisibilityTracking: true },
+    });
+    setPlayingVideoTrack(video, screenShareTrack);
+
+    root.overrides = { disableScreenshareVisibilityTracking: false };
+    await page.waitForChanges();
+
+    expect(broadcastMessage).toHaveBeenCalledTimes(1);
+    expect(broadcastMessage).toHaveBeenLastCalledWith(
+      SCREEN_SHARE_VISIBILITY_MESSAGE,
+      { sharerId: 'sharer', producerId: 'producer-1', visible: true },
+      { participantIds: ['sharer'] }
+    );
+  });
+
+  it('keeps the status when another override changes', async () => {
+    const { page, root, meeting } = await createVisibilityView({ viewerNames: ['alice', 'bob'] });
+    reportViewerVisibility(meeting.participants, 'alice', true);
+    await page.waitForChanges();
+
+    root.overrides = { disableEmojiPicker: true };
+    await page.waitForChanges();
+
+    const status = root.shadowRoot.querySelector('.validation-status');
+    expect(status.textContent).toContain('Not currently viewing:');
+    expect(status.querySelector('.avatar-trigger').getAttribute('aria-label')).toBe('bob');
   });
 });
 

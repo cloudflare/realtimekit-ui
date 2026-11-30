@@ -18,6 +18,13 @@ export interface Overrides {
    * Hides the microphone, camera, and speaker selectors below the setup preview.
    */
   hideMediaSelectorsInSetupScreen?: boolean;
+  /**
+   * Turns off the screen share viewing status.
+   * When true, the person sharing does not see who is viewing their screen share,
+   * and this client does not tell the person sharing whether it is viewing.
+   * Use it until every client in your meetings runs a version that reports this status.
+   */
+  disableScreenshareVisibilityTracking?: boolean;
 }
 
 /**
@@ -27,4 +34,5 @@ export const defaultOverrides: Overrides = {
   disableEmojiPicker: false,
   disablePrivateChat: false,
   hideMediaSelectorsInSetupScreen: false,
+  disableScreenshareVisibilityTracking: false,
 };

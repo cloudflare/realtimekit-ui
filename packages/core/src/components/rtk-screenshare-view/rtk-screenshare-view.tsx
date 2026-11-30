@@ -21,6 +21,7 @@ import {
   requestFullScreen,
 } from '../../utils/full-screen';
 import { SyncWithStore } from '../../utils/sync-with-store';
+import { Overrides, defaultOverrides } from '../../lib/overrides';
 import { BroadcastMessagePayload, RTKSelf } from '@cloudflare/realtimekit';
 
 const SCREEN_SHARE_VISIBILITY_MESSAGE = '__rtk_screenshare_visibility__';
@@ -30,6 +31,7 @@ let isScreenShareProgressRegistered = false;
  * Displays a participant's shared screen.
  *
  * For a local share, shows which joined participants are not currently viewing it.
+ * Set the `disableScreenshareVisibilityTracking` override to turn this status off.
  */
 @Component({
   tag: 'rtk-screenshare-view',
@@ -54,10 +56,13 @@ export class RtkScreenshareView {
   }: Pick<Peer, 'screenShareEnabled' | 'screenShareTracks'>) => {
     const hasScreenShareVideo = screenShareEnabled && screenShareTracks?.video != null;
 
-    if (this.participant?.id === this.meeting?.self.id) {
-      this.updateLocalScreenShareVisibilityTracking(hasScreenShareVideo);
-    } else {
-      this.prepareRemoteScreenShareVisibilityNotification(hasScreenShareVideo);
+    // Without a tracked producer, no visibility status is shown and no report is sent.
+    if (!this.overrides?.disableScreenshareVisibilityTracking) {
+      if (this.participant?.id === this.meeting?.self.id) {
+        this.updateLocalScreenShareVisibilityTracking(hasScreenShareVideo);
+      } else {
+        this.prepareRemoteScreenShareVisibilityNotification(hasScreenShareVideo);
+      }
     }
 
     writeTask(() => {
@@ -347,6 +352,11 @@ export class RtkScreenshareView {
   @Prop()
   t: RtkI18n = useLanguage();
 
+  /** UI Kit Overrides */
+  @SyncWithStore()
+  @Prop()
+  overrides: Overrides = defaultOverrides;
+
   @State() videoExpanded: boolean = false;
 
   @State() screenShareEnabled: boolean = false;
@@ -443,6 +453,27 @@ export class RtkScreenshareView {
         this.handleRemoteParticipantScreenShareUpdate
       );
     }
+  }
+
+  @Watch('overrides')
+  overridesChanged(overrides: Overrides, oldOverrides?: Overrides) {
+    const isTrackingDisabled = Boolean(overrides?.disableScreenshareVisibilityTracking);
+    const wasTrackingDisabled = Boolean(oldOverrides?.disableScreenshareVisibilityTracking);
+    if (isTrackingDisabled === wasTrackingDisabled) {
+      return;
+    }
+
+    if (isTrackingDisabled) {
+      // The sharer must not keep counting this viewer after reporting stops.
+      this.notifySharerOfScreenShareVisibility(false);
+      this.resetScreenShareVisibilityTracking();
+      return;
+    }
+    if (this.participant == null) {
+      return;
+    }
+    this.handleScreenShareUpdate(this.participant);
+    this.notifySharerOfScreenShareVisibility(true);
   }
 
   @Watch('meeting')

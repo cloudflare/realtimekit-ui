@@ -620,7 +620,7 @@ export namespace Components {
         "meeting": Meeting;
         /**
           * UI Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides": Overrides;
         /**
@@ -942,7 +942,7 @@ export namespace Components {
         "meeting": Meeting;
         /**
           * UI Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides": Overrides1;
         /**
@@ -2139,7 +2139,7 @@ export namespace Components {
         "mode": MeetingMode;
         /**
           * UI Kit Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides": Overrides;
         /**
@@ -3562,6 +3562,7 @@ export namespace Components {
     /**
      * Displays a participant's shared screen.
      * For a local share, shows which joined participants are not currently viewing it.
+     * Set the `disableScreenshareVisibilityTracking` override to turn this status off.
      */
     interface RtkScreenshareView {
         /**
@@ -3593,6 +3594,11 @@ export namespace Components {
     | 'top-left'
     | 'top-right'
     | 'top-center';
+        /**
+          * UI Kit Overrides
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
+         */
+        "overrides": Overrides;
         /**
           * Participant object
          */
@@ -3763,7 +3769,7 @@ export namespace Components {
         "meeting": Meeting;
         /**
           * UI Kit Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides": Overrides;
         /**
@@ -4381,7 +4387,7 @@ export namespace Components {
         "mode": MeetingMode1;
         /**
           * UI Kit Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides": Overrides1;
         /**
@@ -6462,6 +6468,7 @@ declare global {
     /**
      * Displays a participant's shared screen.
      * For a local share, shows which joined participants are not currently viewing it.
+     * Set the `disableScreenshareVisibilityTracking` override to turn this status off.
      */
     interface HTMLRtkScreenshareViewElement extends Components.RtkScreenshareView, HTMLStencilElement {
         addEventListener<K extends keyof HTMLRtkScreenshareViewElementEventMap>(type: K, listener: (this: HTMLRtkScreenshareViewElement, ev: RtkScreenshareViewCustomEvent<HTMLRtkScreenshareViewElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -7644,7 +7651,7 @@ declare namespace LocalJSX {
         "onRtkStateUpdate"?: (event: RtkChatCustomEvent<States1>) => void;
         /**
           * UI Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides"?: Overrides;
         /**
@@ -8045,7 +8052,7 @@ declare namespace LocalJSX {
         "onRtkDropdownToggle"?: (event: RtkChatSelectorCustomEvent<{ open: boolean }>) => void;
         /**
           * UI Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides"?: Overrides1;
         /**
@@ -9356,7 +9363,7 @@ declare namespace LocalJSX {
         "onRtkStatesUpdate"?: (event: RtkMeetingCustomEvent<States>) => void;
         /**
           * UI Kit Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides"?: Overrides;
         /**
@@ -10863,6 +10870,7 @@ declare namespace LocalJSX {
     /**
      * Displays a participant's shared screen.
      * For a local share, shows which joined participants are not currently viewing it.
+     * Set the `disableScreenshareVisibilityTracking` override to turn this status off.
      */
     interface RtkScreenshareView {
         /**
@@ -10905,6 +10913,11 @@ declare namespace LocalJSX {
     participant: Peer;
     screenshareParticipant: Peer;
   }>) => void;
+        /**
+          * UI Kit Overrides
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
+         */
+        "overrides"?: Overrides;
         /**
           * Participant object
          */
@@ -11095,7 +11108,7 @@ declare namespace LocalJSX {
         "onRtkStateUpdate"?: (event: RtkSetupScreenCustomEvent<States>) => void;
         /**
           * UI Kit Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides"?: Overrides;
         /**
@@ -11756,7 +11769,7 @@ declare namespace LocalJSX {
         "onRtkStatesUpdate"?: (event: RtkUiProviderCustomEvent<States1>) => void;
         /**
           * UI Kit Overrides
-          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false, }
+          * @default {   disableEmojiPicker: false,   disablePrivateChat: false,   hideMediaSelectorsInSetupScreen: false,   disableScreenshareVisibilityTracking: false, }
          */
         "overrides"?: Overrides1;
         /**
@@ -12938,6 +12951,7 @@ declare module "@stencil/core" {
             /**
              * Displays a participant's shared screen.
              * For a local share, shows which joined participants are not currently viewing it.
+             * Set the `disableScreenshareVisibilityTracking` override to turn this status off.
              */
             "rtk-screenshare-view": LocalJSX.IntrinsicElements["rtk-screenshare-view"] & JSXBase.HTMLAttributes<HTMLRtkScreenshareViewElement>;
             /**
