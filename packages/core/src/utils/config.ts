@@ -67,11 +67,7 @@ export const generateConfig = (
     ];
     const rightElements = [];
     const moreElements = [];
-    if (
-      meeting.participants.pip?.isSupported() &&
-      meeting.self?.config?.pipMode &&
-      meeting.self.config?.viewType !== 'LIVESTREAM'
-    ) {
+    if (meeting.participants.pip?.isSupported() && meeting.self?.config?.pipMode) {
       moreElements.push('rtk-pip-toggle');
     }
 
