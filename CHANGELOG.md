@@ -1,3 +1,10 @@
+# [2.2.0-staging.7](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.6...@cloudflare/realtimekit-ui-v2.2.0-staging.7) (2026-11-30)
+
+
+### Bug Fixes
+
+* **firefox:** device list was not refreshed, speakers were never there ([#224](https://github.com/cloudflare/realtimekit-ui/issues/224)) ([d9d0978](https://github.com/cloudflare/realtimekit-ui/commit/d9d09781971709c6495855fd6c3e50283d65e39b))
+
 # [2.2.0-staging.6](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.5...@cloudflare/realtimekit-ui-v2.2.0-staging.6) (2026-11-30)
 
 
