@@ -1,3 +1,10 @@
+# [2.2.0-staging.9](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.8...@cloudflare/realtimekit-ui-v2.2.0-staging.9) (2026-11-30)
+
+
+### Bug Fixes
+
+* **notifications:** ensure backward compatibility for existing users ([#226](https://github.com/cloudflare/realtimekit-ui/issues/226)) ([2857659](https://github.com/cloudflare/realtimekit-ui/commit/2857659b18bc24119402aa0a41a3849f7bffa168))
+
 # [2.2.0-staging.8](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.7...@cloudflare/realtimekit-ui-v2.2.0-staging.8) (2026-11-30)
 
 
