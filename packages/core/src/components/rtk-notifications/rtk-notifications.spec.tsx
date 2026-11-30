@@ -2063,3 +2063,273 @@ describe('<rtk-notifications> dismiss and pause', () => {
     page.root.remove();
   });
 });
+
+describe('<rtk-notifications> deprecated config keys', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const pollFromAda = { id: 'poll-1', createdBy: 'Ada', createdByUserId: 'other-user' };
+  const stageRequestFromAda = {
+    id: 'requesting-peer',
+    userId: 'requesting-user',
+    name: 'Ada',
+    stageStatus: 'REQUESTED_TO_JOIN_STAGE',
+  };
+  const adaOnStage = {
+    id: 'stage-peer',
+    userId: 'stage-user',
+    name: 'Ada',
+    stageStatus: 'ON_STAGE',
+  };
+
+  it('hides a new message when the deprecated chat key is false', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notifications.chat = false;
+    const { page, chat } = await createNotifications({ config });
+
+    chat.emit('chatUpdate', { action: 'add', message: chatMessage });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([]);
+    page.root.remove();
+  });
+
+  it('hides a new message when the config has only the deprecated chat key', async () => {
+    const { page, chat } = await createNotifications({
+      config: { config: { notifications: { chat: false } } },
+    });
+
+    chat.emit('chatUpdate', { action: 'add', message: chatMessage });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([]);
+    page.root.remove();
+  });
+
+  it('does not play the new message sound when the deprecated chat sound is off', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_sounds.chat = false;
+    const { page, chat, playSound } = await createNotifications({ config });
+
+    chat.emit('chatUpdate', { action: 'add', message: chatMessage });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ message: 'Ada: Hello' }),
+    ]);
+    expect(playSound).not.toHaveBeenCalled();
+    page.root.remove();
+  });
+
+  it('shows a new message for the deprecated chat duration', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_duration.chat = 1000;
+    const { page, chat } = await createNotifications({ config });
+
+    chat.emit('chatUpdate', { action: 'add', message: chatMessage });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ message: 'Ada: Hello', duration: 1000 }),
+    ]);
+    page.root.remove();
+  });
+
+  it('hides the new poll message when the deprecated polls key is false', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notifications.polls = false;
+    const { page, polls } = await createNotifications({ config });
+
+    polls.emit('pollsUpdate', { polls: [pollFromAda], newPoll: true });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([]);
+    page.root.remove();
+  });
+
+  it('does not play the new poll sound when the deprecated polls sound is off', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_sounds.polls = false;
+    const { page, polls, playSound } = await createNotifications({ config });
+
+    polls.emit('pollsUpdate', { polls: [pollFromAda], newPoll: true });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ message: 'New poll created by Ada' }),
+    ]);
+    expect(playSound).not.toHaveBeenCalled();
+    page.root.remove();
+  });
+
+  it('shows the new poll message for the deprecated polls duration', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_duration.polls = 1000;
+    const { page, polls } = await createNotifications({ config });
+
+    polls.emit('pollsUpdate', { polls: [pollFromAda], newPoll: true });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ message: 'New poll created by Ada', duration: 1000 }),
+    ]);
+    page.root.remove();
+  });
+
+  it('hides both tab sync messages when the deprecated tab_sync key is false', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notifications.tab_sync = false;
+    const { page, meta } = await createNotifications({ config });
+
+    meta.emit('activeTabUpdate', { type: 'plugin', id: 'whiteboard-plugin' });
+    meta.emit('activeTabUpdate', { type: 'screenshare', id: 'sharing-peer' });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([]);
+    page.root.remove();
+  });
+
+  it('shows both tab sync messages for the deprecated tab_sync duration', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_duration.tab_sync = 1000;
+    const { page, meta } = await createNotifications({ config });
+
+    meta.emit('activeTabUpdate', { type: 'plugin', id: 'whiteboard-plugin' });
+    meta.emit('activeTabUpdate', { type: 'screenshare', id: 'sharing-peer' });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ id: 'activeTab', duration: 1000 }),
+      expect.objectContaining({ id: 'spotlight', duration: 1000 }),
+    ]);
+    page.root.remove();
+  });
+
+  it('shows both stage messages when the deprecated webinar key is true', async () => {
+    const config = createDefaultConfig();
+    config.config.notifications.webinar = true;
+    const { page, joined } = await createNotifications({ config, canAcceptStageRequests: true });
+
+    joined.emit('stageStatusUpdate', stageRequestFromAda);
+    joined.emit('stageStatusUpdate', adaOnStage);
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ id: 'stage-request-requesting-peer' }),
+      expect.objectContaining({ id: 'stage-joined-stage-peer' }),
+    ]);
+    page.root.remove();
+  });
+
+  it('hides both stage messages when the deprecated webinar key is false', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notifications.webinar = false;
+    const { page, joined } = await createNotifications({ config, canAcceptStageRequests: true });
+
+    joined.emit('stageStatusUpdate', stageRequestFromAda);
+    joined.emit('stageStatusUpdate', adaOnStage);
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([]);
+    page.root.remove();
+  });
+
+  it('plays the requested to join stage sound when the deprecated webinar sound is on', async () => {
+    const config = createDefaultConfig();
+    config.config.notification_sounds.webinar = true;
+    const { page, joined, playSound } = await createNotifications({
+      config,
+      canAcceptStageRequests: true,
+    });
+
+    joined.emit('stageStatusUpdate', stageRequestFromAda);
+    await page.waitForChanges();
+
+    expect(playSound).toHaveBeenCalledWith(JOIN_SOUND_URL);
+    page.root.remove();
+  });
+
+  it('plays the joined stage sound when the deprecated webinar sound is on', async () => {
+    const config = createDefaultConfig();
+    config.config.notification_sounds.webinar = true;
+    const { page, joined, playSound } = await createNotifications({ config });
+
+    joined.emit('stageStatusUpdate', adaOnStage);
+    await page.waitForChanges();
+
+    expect(playSound).toHaveBeenCalledWith(JOIN_SOUND_URL);
+    page.root.remove();
+  });
+
+  it('plays no stage sound when the deprecated webinar sound is off', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_sounds.webinar = false;
+    const { page, joined, playSound } = await createNotifications({
+      config,
+      canAcceptStageRequests: true,
+    });
+
+    joined.emit('stageStatusUpdate', stageRequestFromAda);
+    joined.emit('stageStatusUpdate', adaOnStage);
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ id: 'stage-request-requesting-peer' }),
+      expect.objectContaining({ id: 'stage-joined-stage-peer' }),
+    ]);
+    expect(playSound).not.toHaveBeenCalled();
+    page.root.remove();
+  });
+
+  it('shows the stage and screen share switch messages for the deprecated webinar duration', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_duration.webinar = 1000;
+    const { page, joined, meta } = await createNotifications({
+      config,
+      canAcceptStageRequests: true,
+    });
+
+    joined.emit('stageStatusUpdate', stageRequestFromAda);
+    joined.emit('stageStatusUpdate', adaOnStage);
+    meta.emit('activeTabUpdate', { type: 'screenshare', id: 'sharing-peer' });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ id: 'stage-request-requesting-peer', duration: 1000 }),
+      expect.objectContaining({ id: 'stage-joined-stage-peer', duration: 1000 }),
+      expect.objectContaining({ id: 'spotlight', duration: 1000 }),
+    ]);
+    page.root.remove();
+  });
+
+  it('uses the webinar duration for the screen share switch when tab_sync is also set', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notification_duration.tab_sync = 1000;
+    config.config.notification_duration.webinar = 3000;
+    const { page, meta } = await createNotifications({ config });
+
+    meta.emit('activeTabUpdate', { type: 'plugin', id: 'whiteboard-plugin' });
+    meta.emit('activeTabUpdate', { type: 'screenshare', id: 'sharing-peer' });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([
+      expect.objectContaining({ id: 'activeTab', duration: 1000 }),
+      expect.objectContaining({ id: 'spotlight', duration: 3000 }),
+    ]);
+    page.root.remove();
+  });
+
+  it('keeps the granular key when the deprecated key has no value', async () => {
+    const config = createConfigWithAllOn();
+    config.config.notifications.chat = undefined;
+    config.config.notifications.chat_new_message = false;
+    const { page, chat } = await createNotifications({ config });
+
+    chat.emit('chatUpdate', { action: 'add', message: chatMessage });
+    await page.waitForChanges();
+
+    expect(page.rootInstance.notifications).toEqual([]);
+    page.root.remove();
+  });
+});
