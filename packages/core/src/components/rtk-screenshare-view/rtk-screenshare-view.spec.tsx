@@ -10,6 +10,11 @@ import { RtkIcon } from '../rtk-icon/rtk-icon';
 import { RtkScreenshareView } from './rtk-screenshare-view';
 
 const SCREEN_SHARE_VISIBILITY_MESSAGE = '__rtk_screenshare_visibility__';
+const LOCAL_PEER_ID = '41aa470c-21b9-4ace-b7b8-3383f198f978';
+const SHARER_PEER_ID = '325917ad-9249-4924-89c0-7f7eb71537db';
+const VIEWER_PEER_ID = 'c704ef86-6f55-445e-9312-6cfc43a270c3';
+const SCREEN_SHARE_PRODUCER_ID =
+  'a5fa49da-a057-45a4-a326-47a3d86466fb_577e25d0-1af7-4926-a016-aab5f34d1381';
 
 async function createView({
   remote = false,
@@ -89,18 +94,20 @@ async function createVisibilityView({
 } = {}) {
   const screenShareTrack = { id: 'screen-track', kind: 'video' } as MediaStreamTrack;
   const self = Object.assign(new EventEmitter(), {
-    id: 'self',
+    id: LOCAL_PEER_ID,
     screenShareEnabled: !remote,
     screenShareTracks: { video: remote ? undefined : screenShareTrack },
-    producers: remote ? [] : [{ id: 'producer-1', kind: 'video', appData: { screenShare: true } }],
+    producers: remote
+      ? []
+      : [{ id: SCREEN_SHARE_PRODUCER_ID, kind: 'video', appData: { screenShare: true } }],
     supportsRemoteControl: false,
     registerScreenshareVideoElement: jest.fn(),
     deregisterScreenshareVideoElement: jest.fn(),
   });
-  const sharer = createVisibilityParticipant('sharer', 'Sharer');
+  const sharer = createVisibilityParticipant(SHARER_PEER_ID, 'Sharer');
   sharer.screenShareEnabled = true;
   sharer.screenShareTracks.video = screenShareTrack;
-  sharer.producers = [{ producerId: 'producer-1', kind: 'video', screenShare: true }];
+  sharer.producers = [{ producerId: SCREEN_SHARE_PRODUCER_ID, kind: 'video', screenShare: true }];
   const joinedParticipants = new Map(
     remote
       ? [[sharer.id, sharer] as const]
@@ -156,13 +163,13 @@ function reportViewerVisibility(
   participants: EventEmitter,
   peerId: string,
   visible: boolean,
-  producerId = 'producer-1'
+  producerId = SCREEN_SHARE_PRODUCER_ID
 ) {
   participants.emit('broadcastedMessage', {
     type: SCREEN_SHARE_VISIBILITY_MESSAGE,
     peerId,
     timestamp: 1234,
-    payload: { sharerId: 'self', producerId, visible },
+    payload: { sharerId: LOCAL_PEER_ID, producerId, visible },
   });
 }
 
@@ -185,7 +192,8 @@ describe('<rtk-screenshare-view> video element registration', () => {
     const next = createRemoteParticipant('next');
     const joined = new EventEmitter();
     const view = new RtkScreenshareView();
-    view.meeting = { self: { id: 'self' }, participants: { joined } } as unknown as Meeting;
+    const self = Object.assign(new EventEmitter(), { id: LOCAL_PEER_ID });
+    view.meeting = { self, participants: { joined } } as unknown as Meeting;
     view.participant = previous as unknown as Peer;
 
     view.connectedCallback();
@@ -474,7 +482,7 @@ describe('<rtk-screenshare-view> local screen-share visibility', () => {
       timestamp: 1234,
       payload: {
         sharerId: 'someone-else',
-        producerId: 'producer-1',
+        producerId: SCREEN_SHARE_PRODUCER_ID,
         visible: true,
       },
     });
@@ -497,7 +505,12 @@ describe('<rtk-screenshare-view> local screen-share visibility', () => {
       type: SCREEN_SHARE_VISIBILITY_MESSAGE,
       peerId: 'alice',
       timestamp: 1234,
-      payload: { sharerId: 'self', viewerId: 'bob', producerId: 'producer-1', visible: true },
+      payload: {
+        sharerId: LOCAL_PEER_ID,
+        viewerId: 'bob',
+        producerId: SCREEN_SHARE_PRODUCER_ID,
+        visible: true,
+      },
     });
     await page.waitForChanges();
 
@@ -661,8 +674,8 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     expect(broadcastMessage).toHaveBeenCalledTimes(1);
     expect(broadcastMessage).toHaveBeenLastCalledWith(
       SCREEN_SHARE_VISIBILITY_MESSAGE,
-      { sharerId: 'sharer', producerId: 'producer-1', visible: true },
-      { participantIds: ['sharer'] }
+      { sharerId: SHARER_PEER_ID, producerId: SCREEN_SHARE_PRODUCER_ID, visible: true },
+      { participantIds: [SHARER_PEER_ID] }
     );
 
     video.dispatchEvent(new Event('playing'));
@@ -681,11 +694,11 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     meeting.meta.emit('selfTabUpdate');
     expect(broadcastMessage).toHaveBeenLastCalledWith(
       SCREEN_SHARE_VISIBILITY_MESSAGE,
-      { sharerId: 'sharer', producerId: 'producer-1', visible: false },
-      { participantIds: ['sharer'] }
+      { sharerId: SHARER_PEER_ID, producerId: SCREEN_SHARE_PRODUCER_ID, visible: false },
+      { participantIds: [SHARER_PEER_ID] }
     );
 
-    meeting.meta.selfActiveTab = { type: 'screenshare', id: 'sharer' };
+    meeting.meta.selfActiveTab = { type: 'screenshare', id: SHARER_PEER_ID };
     meeting.meta.emit('activeTabUpdate');
     expect(broadcastMessage).toHaveBeenCalledTimes(3);
     expect(broadcastMessage.mock.calls[2][1].visible).toBe(true);
@@ -708,8 +721,8 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     joined.emit('screenShareUpdate', sharer);
     await page.waitForChanges();
     expect(broadcastMessage.mock.calls[1][1]).toEqual({
-      sharerId: 'sharer',
-      producerId: 'producer-1',
+      sharerId: SHARER_PEER_ID,
+      producerId: SCREEN_SHARE_PRODUCER_ID,
       visible: false,
     });
 
@@ -720,7 +733,7 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     video.dispatchEvent(new Event('loadeddata'));
     expect(broadcastMessage).toHaveBeenCalledTimes(3);
     expect(broadcastMessage.mock.calls[2][1]).toEqual({
-      sharerId: 'sharer',
+      sharerId: SHARER_PEER_ID,
       producerId: 'producer-2',
       visible: true,
     });
@@ -733,18 +746,18 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     video.dispatchEvent(new Event('playing'));
     expect(broadcastMessage).toHaveBeenCalledTimes(1);
 
-    const rejoinedSharer = createVisibilityParticipant('sharer', 'Sharer rejoined');
+    const rejoinedSharer = createVisibilityParticipant(SHARER_PEER_ID, 'Sharer rejoined');
     rejoinedSharer.screenShareEnabled = true;
     rejoinedSharer.screenShareTracks.video = screenShareTrack;
     rejoinedSharer.producers = sharer.producers;
-    joinedParticipants.set('sharer', rejoinedSharer);
+    joinedParticipants.set(SHARER_PEER_ID, rejoinedSharer);
     joined.emit('participantJoined', rejoinedSharer);
     await page.waitForChanges();
 
     expect(broadcastMessage).toHaveBeenCalledTimes(2);
     expect(broadcastMessage.mock.calls[1][1]).toEqual({
-      sharerId: 'sharer',
-      producerId: 'producer-1',
+      sharerId: SHARER_PEER_ID,
+      producerId: SCREEN_SHARE_PRODUCER_ID,
       visible: true,
     });
   });
@@ -756,18 +769,18 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     video.dispatchEvent(new Event('playing'));
     expect(broadcastMessage).toHaveBeenCalledTimes(1);
 
-    const replacementSharer = createVisibilityParticipant('sharer', 'Sharer rejoined');
+    const replacementSharer = createVisibilityParticipant(SHARER_PEER_ID, 'Sharer rejoined');
     replacementSharer.screenShareEnabled = true;
     replacementSharer.screenShareTracks.video = screenShareTrack;
     replacementSharer.producers = sharer.producers;
-    joinedParticipants.set('sharer', replacementSharer);
+    joinedParticipants.set(SHARER_PEER_ID, replacementSharer);
     (root as HTMLRtkScreenshareViewElement).participant = replacementSharer as unknown as Peer;
     await page.waitForChanges();
 
     expect(broadcastMessage).toHaveBeenCalledTimes(2);
     expect(broadcastMessage.mock.calls[1][1]).toEqual({
-      sharerId: 'sharer',
-      producerId: 'producer-1',
+      sharerId: SHARER_PEER_ID,
+      producerId: SCREEN_SHARE_PRODUCER_ID,
       visible: true,
     });
   });
@@ -788,14 +801,69 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     video.dispatchEvent(new Event('playing'));
     expect(broadcastMessage).toHaveBeenCalledTimes(2);
     expect(broadcastMessage.mock.calls[1][1]).toEqual({
-      sharerId: 'sharer',
-      producerId: 'producer-1',
+      sharerId: SHARER_PEER_ID,
+      producerId: SCREEN_SHARE_PRODUCER_ID,
       visible: true,
     });
   });
 
+  it('tells the sharer again that this viewer is viewing after the local user reconnects', async () => {
+    const { video, screenShareTrack, self, broadcastMessage } = await createVisibilityView({
+      remote: true,
+    });
+    setPlayingVideoTrack(video, screenShareTrack);
+    video.dispatchEvent(new Event('playing'));
+    expect(broadcastMessage).toHaveBeenCalledTimes(1);
+
+    self.emit('roomJoined', { reconnected: true });
+
+    expect(broadcastMessage).toHaveBeenCalledTimes(2);
+    expect(broadcastMessage).toHaveBeenLastCalledWith(
+      SCREEN_SHARE_VISIBILITY_MESSAGE,
+      { sharerId: SHARER_PEER_ID, producerId: SCREEN_SHARE_PRODUCER_ID, visible: true },
+      { participantIds: [SHARER_PEER_ID] }
+    );
+  });
+
+  it('does not repeat the visibility report when the local user joins the room without a reconnect', async () => {
+    const { video, screenShareTrack, self, broadcastMessage } = await createVisibilityView({
+      remote: true,
+    });
+    setPlayingVideoTrack(video, screenShareTrack);
+    video.dispatchEvent(new Event('playing'));
+    expect(broadcastMessage).toHaveBeenCalledTimes(1);
+
+    self.emit('roomJoined', { reconnected: false });
+
+    expect(broadcastMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report viewing after the local user reconnects while the video is not playing', async () => {
+    const { self, broadcastMessage } = await createVisibilityView({ remote: true });
+
+    self.emit('roomJoined', { reconnected: true });
+
+    expect(broadcastMessage).not.toHaveBeenCalled();
+  });
+
+  it('does not send a visibility report for the local share when the sharer reconnects', async () => {
+    const { page, root, self, joined, joinedParticipants, broadcastMessage } =
+      await createVisibilityView();
+    const viewer = createVisibilityParticipant(VIEWER_PEER_ID, 'Alice');
+    joinedParticipants.set(viewer.id, viewer);
+    joined.emit('participantJoined', viewer);
+
+    self.emit('roomJoined', { reconnected: true });
+    await page.waitForChanges();
+
+    expect(broadcastMessage).not.toHaveBeenCalled();
+    expect(root.shadowRoot.querySelector('.validation-status').textContent.trim()).toBe(
+      'No one is viewing your screen.'
+    );
+  });
+
   it('notifies the sharer that viewing stopped and removes listeners when the view disconnects', async () => {
-    const { root, video, screenShareTrack, meeting, joined, broadcastMessage } =
+    const { root, video, screenShareTrack, self, meeting, joined, broadcastMessage } =
       await createVisibilityView({ remote: true });
     setPlayingVideoTrack(video, screenShareTrack);
     video.dispatchEvent(new Event('playing'));
@@ -806,6 +874,7 @@ describe('<rtk-screenshare-view> remote screen-share visibility', () => {
     expect(meeting.participants.listenerCount('broadcastedMessage')).toBe(0);
     expect(joined.listenerCount('participantJoined')).toBe(0);
     expect(joined.listenerCount('participantLeft')).toBe(0);
+    expect(self.listenerCount('roomJoined')).toBe(0);
     expect(meeting.meta.listenerCount('selfTabUpdate')).toBe(0);
     expect(meeting.meta.listenerCount('activeTabUpdate')).toBe(0);
   });
@@ -873,8 +942,8 @@ describe('<rtk-screenshare-view> disableScreenshareVisibilityTracking override',
     expect(broadcastMessage).toHaveBeenCalledTimes(2);
     expect(broadcastMessage).toHaveBeenLastCalledWith(
       SCREEN_SHARE_VISIBILITY_MESSAGE,
-      { sharerId: 'sharer', producerId: 'producer-1', visible: false },
-      { participantIds: ['sharer'] }
+      { sharerId: SHARER_PEER_ID, producerId: SCREEN_SHARE_PRODUCER_ID, visible: false },
+      { participantIds: [SHARER_PEER_ID] }
     );
 
     video.dispatchEvent(new Event('playing'));
@@ -911,8 +980,8 @@ describe('<rtk-screenshare-view> disableScreenshareVisibilityTracking override',
     expect(broadcastMessage).toHaveBeenCalledTimes(1);
     expect(broadcastMessage).toHaveBeenLastCalledWith(
       SCREEN_SHARE_VISIBILITY_MESSAGE,
-      { sharerId: 'sharer', producerId: 'producer-1', visible: true },
-      { participantIds: ['sharer'] }
+      { sharerId: SHARER_PEER_ID, producerId: SCREEN_SHARE_PRODUCER_ID, visible: true },
+      { participantIds: [SHARER_PEER_ID] }
     );
   });
 

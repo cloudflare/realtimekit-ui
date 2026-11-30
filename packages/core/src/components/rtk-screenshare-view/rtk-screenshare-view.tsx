@@ -288,6 +288,15 @@ export class RtkScreenshareView {
     this.notifySharerOfScreenShareVisibility(this.isActivelyViewingScreenShare());
   };
 
+  private handleRoomJoined = ({ reconnected }: { reconnected: boolean }) => {
+    if (!reconnected) {
+      return;
+    }
+    // A reconnect gives this viewer a new peer ID, so the sharer waits for a new report.
+    this.lastNotifiedVisibility = undefined;
+    this.notifySharerOfScreenShareVisibility(true);
+  };
+
   private handleVideoPause = () => {
     this.notifySharerOfScreenShareVisibility(false);
   };
@@ -494,6 +503,7 @@ export class RtkScreenshareView {
     );
     meeting.participants.joined.addListener('participantJoined', this.handleViewerJoined);
     meeting.participants.joined.addListener('participantLeft', this.handleViewerLeft);
+    meeting.self.addListener('roomJoined', this.handleRoomJoined);
     meeting.meta?.addListener('selfTabUpdate', this.handleActiveTabUpdate);
     meeting.meta?.addListener('activeTabUpdate', this.handleActiveTabUpdate);
     this.participantChanged(this.participant);
@@ -510,6 +520,7 @@ export class RtkScreenshareView {
     );
     meeting.participants.joined.removeListener('participantJoined', this.handleViewerJoined);
     meeting.participants.joined.removeListener('participantLeft', this.handleViewerLeft);
+    meeting.self.removeListener('roomJoined', this.handleRoomJoined);
     meeting.meta?.removeListener('selfTabUpdate', this.handleActiveTabUpdate);
     meeting.meta?.removeListener('activeTabUpdate', this.handleActiveTabUpdate);
   }
