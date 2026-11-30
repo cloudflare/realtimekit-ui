@@ -1,3 +1,10 @@
+# [2.2.0-staging.8](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.7...@cloudflare/realtimekit-ui-v2.2.0-staging.8) (2026-11-30)
+
+
+### Bug Fixes
+
+* **pip:** showing hls player for livestream viewer ([#225](https://github.com/cloudflare/realtimekit-ui/issues/225)) ([fd117fb](https://github.com/cloudflare/realtimekit-ui/commit/fd117fb9be9d6192c0487afd987354d7e392ce97))
+
 # [2.2.0-staging.7](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.6...@cloudflare/realtimekit-ui-v2.2.0-staging.7) (2026-11-30)
 
 
