@@ -1,3 +1,10 @@
+# [2.2.0-staging.6](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.5...@cloudflare/realtimekit-ui-v2.2.0-staging.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **screenshare:** added override to disable screenshare tracking, if customers want to ([#222](https://github.com/cloudflare/realtimekit-ui/issues/222)) ([c8bcf73](https://github.com/cloudflare/realtimekit-ui/commit/c8bcf738b2f5e69e56a7ebef9f50125bf58a76b1))
+
 # [2.2.0-staging.5](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.4...@cloudflare/realtimekit-ui-v2.2.0-staging.5) (2026-11-27)
 
 
