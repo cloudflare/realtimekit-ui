@@ -23,6 +23,65 @@ import deepMerge from 'lodash-es/merge';
 import { SyncWithStore } from '../../utils/sync-with-store';
 import { showLivestream } from '../../utils/livestream';
 
+type LegacyNotificationGroup = 'notifications' | 'notification_sounds' | 'notification_duration';
+
+/**
+ * Old config keys, and the new keys that each one overwrites.
+ *
+ * The old keys were used before the notification revamp.
+ * Back then, one key controlled several notifications.
+ * Now every notification has its own key.
+ *
+ * This mapping looks odd. For example, `webinar` also sets the duration of the
+ * screen share switch notification.
+ * This is not a mistake here. The old code used the keys this way.
+ * We copy that behavior so that old configs keep working.
+ * These keys will be removed in next major version.
+ */
+const LEGACY_NOTIFICATION_KEYS: Record<
+  LegacyNotificationGroup,
+  Record<string, NotificationKey[]>
+> = {
+  notifications: {
+    chat: ['chat_new_message'],
+    polls: ['polls_new_poll'],
+    tab_sync: ['tab_sync_plugin_switched', 'tab_sync_screen_share_switched'],
+    webinar: ['stage_requested_to_join', 'stage_joined'],
+  },
+  notification_sounds: {
+    chat: ['chat_new_message'],
+    polls: ['polls_new_poll'],
+    webinar: ['stage_requested_to_join', 'stage_joined'],
+  },
+  notification_duration: {
+    chat: ['chat_new_message'],
+    polls: ['polls_new_poll'],
+    tab_sync: ['tab_sync_plugin_switched', 'tab_sync_screen_share_switched'],
+    // `webinar` also set the screen share duration before the rename, so it is applied last
+    webinar: ['tab_sync_screen_share_switched', 'stage_requested_to_join', 'stage_joined'],
+  },
+};
+
+/**
+ * Copies each deprecated key that the config sets to the keys that it controlled.
+ * A deprecated key that is missing changes nothing.
+ * It changes the given config and returns it.
+ */
+function applyLegacyNotificationKeys(notificationConfig: NotificationConfig): NotificationConfig {
+  for (const group of Object.keys(LEGACY_NOTIFICATION_KEYS) as LegacyNotificationGroup[]) {
+    const groupValues = notificationConfig[group] as Record<string, boolean | number>;
+    const expectedType = group === 'notification_duration' ? 'number' : 'boolean';
+    for (const legacyKey of Object.keys(LEGACY_NOTIFICATION_KEYS[group])) {
+      const legacyValue = groupValues[legacyKey];
+      if (typeof legacyValue !== expectedType) continue;
+      for (const notificationKey of LEGACY_NOTIFICATION_KEYS[group][legacyKey]) {
+        groupValues[notificationKey] = legacyValue;
+      }
+    }
+  }
+  return notificationConfig;
+}
+
 /**
  * A component which handles notifications.
  *
@@ -512,7 +571,9 @@ export class RtkNotifications {
   @Watch('config')
   configChanged(config: UIConfig) {
     // a group, key or limit that the config does not set keeps its default value
-    this.notificationConfig = deepMerge({}, DEFAULT_NOTIFICATION_CONFIG, config?.config);
+    this.notificationConfig = applyLegacyNotificationKeys(
+      deepMerge({}, DEFAULT_NOTIFICATION_CONFIG, config?.config)
+    );
   }
 
   @Listen('rtkApiError', { target: 'window' })

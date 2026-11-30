@@ -29,9 +29,92 @@ export type NotificationKey =
   | 'api_error'
   | 'custom';
 
-export type NotificationType = Record<NotificationKey, boolean>;
-export type NotificationSoundsType = Record<NotificationKey, boolean>;
-export type NotificationDuration = Record<NotificationKey, number>;
+/**
+ * The old keys of `notifications`.
+ * They are kept only for backward compatibility and must not be used.
+ */
+export interface LegacyNotificationType {
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it. Use `chat_new_message`.
+   * When it is `true` or `false`, it overwrites `chat_new_message`.
+   */
+  chat?: boolean;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it. Use `polls_new_poll`.
+   * When it is `true` or `false`, it overwrites `polls_new_poll`.
+   */
+  polls?: boolean;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it.
+   * Use `tab_sync_plugin_switched` and `tab_sync_screen_share_switched`.
+   * When it is `true` or `false`, it overwrites both of them.
+   */
+  tab_sync?: boolean;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it.
+   * Use `stage_requested_to_join` and `stage_joined`.
+   * When it is `true` or `false`, it overwrites both of them.
+   */
+  webinar?: boolean;
+}
+
+/**
+ * The old keys of `notification_sounds`.
+ * They are kept only for backward compatibility and must not be used.
+ */
+export interface LegacyNotificationSoundsType {
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it. Use `chat_new_message`.
+   * When it is `true` or `false`, it overwrites `chat_new_message`.
+   */
+  chat?: boolean;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it. Use `polls_new_poll`.
+   * When it is `true` or `false`, it overwrites `polls_new_poll`.
+   */
+  polls?: boolean;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it.
+   * Use `stage_requested_to_join` and `stage_joined`.
+   * When it is `true` or `false`, it overwrites both of them.
+   */
+  webinar?: boolean;
+}
+
+/**
+ * The old keys of `notification_duration`.
+ * They are kept only for backward compatibility and must not be used.
+ */
+export interface LegacyNotificationDuration {
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it. Use `chat_new_message`.
+   * When it is a number, it overwrites `chat_new_message`.
+   */
+  chat?: number;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it. Use `polls_new_poll`.
+   * When it is a number, it overwrites `polls_new_poll`.
+   */
+  polls?: number;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it.
+   * Use `tab_sync_plugin_switched` and `tab_sync_screen_share_switched`.
+   * When it is a number, it overwrites both of them.
+   */
+  tab_sync?: number;
+  /**
+   * @deprecated Kept only for backward compatibility. Do not use it.
+   * Use `tab_sync_screen_share_switched`, `stage_requested_to_join` and `stage_joined`.
+   * When it is a number, it overwrites these three.
+   * For `tab_sync_screen_share_switched`, it wins over the old `tab_sync` key.
+   */
+  webinar?: number;
+}
+
+export type NotificationType = Record<NotificationKey, boolean> & LegacyNotificationType;
+export type NotificationSoundsType = Record<NotificationKey, boolean> &
+  LegacyNotificationSoundsType;
+export type NotificationDuration = Record<NotificationKey, number> & LegacyNotificationDuration;
 export type NotificationSoundUrls = Record<NotificationKey, string>;
 
 export interface NotificationConfig {
