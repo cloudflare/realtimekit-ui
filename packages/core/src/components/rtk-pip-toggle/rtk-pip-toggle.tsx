@@ -66,10 +66,7 @@ export class RtkPipToggle {
   meetingChanged(meeting: Meeting) {
     if (!meeting) return;
     // Check if PiP is supported and enabled
-    this.pipSupported =
-      meeting.participants.pip?.isSupported() &&
-      meeting.self.config?.pipMode &&
-      meeting.self.config?.viewType !== 'LIVESTREAM';
+    this.pipSupported = meeting.participants.pip?.isSupported() && meeting.self.config?.pipMode;
   }
 
   private togglePip() {
