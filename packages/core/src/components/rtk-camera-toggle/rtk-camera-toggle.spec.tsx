@@ -16,14 +16,16 @@ const device = (kind: MediaDeviceKind, deviceId: string, label: string) =>
 function createMeeting({
   devices = [],
   selected,
+  videoPermission = 'ACCEPTED',
 }: {
   devices?: MediaDeviceInfo[];
   selected?: MediaDeviceInfo;
+  videoPermission?: string;
 } = {}) {
   let currentDevice = selected;
   const self = Object.assign(new EventEmitter(), {
     videoEnabled: true,
-    mediaPermissions: { video: 'ACCEPTED' },
+    mediaPermissions: { video: videoPermission },
     permissions: Object.assign(new EventEmitter(), { canProduceVideo: 'ALLOWED' }),
     getVideoDevices: jest.fn(async () => devices),
     getCurrentDevices: jest.fn(() => ({ video: currentDevice })),
@@ -139,6 +141,24 @@ describe('<rtk-camera-toggle> device menu', () => {
     expect(root.querySelector('.empty-devices')).toBeNull();
     expect(root.querySelectorAll('rtk-menu-item[role=menuitemradio]')).toHaveLength(1);
     expect(self.getVideoDevices).toHaveBeenCalledTimes(1);
+    page.root.remove();
+  });
+
+  it('asks for camera permission instead of reporting no camera until it is accepted', async () => {
+    const { page, self } = await createToggle({ videoPermission: 'NOT_REQUESTED' });
+    const root = page.root.shadowRoot;
+    const emptyStates = () =>
+      Array.from(root.querySelectorAll('.empty-devices')).map((el) => el.textContent);
+
+    expect(emptyStates()).toEqual(['Camera permission needed']);
+
+    self.emit('mediaPermissionUpdate', { kind: 'video', message: 'DENIED' });
+    await page.waitForChanges();
+    expect(emptyStates()).toEqual(['Camera permission needed']);
+
+    self.emit('mediaPermissionUpdate', { kind: 'video', message: 'ACCEPTED' });
+    await page.waitForChanges();
+    expect(emptyStates()).toEqual(['No camera found']);
     page.root.remove();
   });
 

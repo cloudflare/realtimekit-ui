@@ -14,17 +14,19 @@ function createMeeting({
   selectedAudio,
   selectedSpeaker,
   firefox = false,
+  audioPermission = 'ACCEPTED',
 }: {
   inputs?: MediaDeviceInfo[];
   outputs?: MediaDeviceInfo[];
   selectedAudio?: MediaDeviceInfo;
   selectedSpeaker?: MediaDeviceInfo;
   firefox?: boolean;
+  audioPermission?: string;
 } = {}) {
   let currentDevices = { audio: selectedAudio, speaker: selectedSpeaker };
   const self = Object.assign(new EventEmitter(), {
     audioEnabled: true,
-    mediaPermissions: { audio: 'ACCEPTED' },
+    mediaPermissions: { audio: audioPermission },
     permissions: Object.assign(new EventEmitter(), { canProduceAudio: 'ALLOWED' }),
     getAudioDevices: jest.fn(async () => inputs),
     getSpeakerDevices: jest.fn(async () => outputs),
@@ -109,7 +111,7 @@ describe('<rtk-mic-toggle> device menu', () => {
     const { page, self } = await createToggle();
     const root = page.root.shadowRoot;
     expect(Array.from(root.querySelectorAll('.empty-devices')).map((el) => el.textContent)).toEqual(
-      ['No microphone found', 'No speaker found']
+      ['No microphone found']
     );
 
     self.emit('deviceListUpdate', {
@@ -129,6 +131,24 @@ describe('<rtk-mic-toggle> device menu', () => {
     ).toEqual(['USB microphone', 'USB speakers']);
     expect(self.getAudioDevices).toHaveBeenCalledTimes(1);
     expect(self.getSpeakerDevices).toHaveBeenCalledTimes(1);
+    page.root.remove();
+  });
+
+  it('asks for microphone permission instead of reporting no microphone until it is accepted', async () => {
+    const { page, self } = await createToggle({ audioPermission: 'NOT_REQUESTED' });
+    const root = page.root.shadowRoot;
+    const emptyStates = () =>
+      Array.from(root.querySelectorAll('.empty-devices')).map((el) => el.textContent);
+
+    expect(emptyStates()).toEqual(['Microphone permission needed']);
+
+    self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'DENIED' });
+    await page.waitForChanges();
+    expect(emptyStates()).toEqual(['Microphone permission needed']);
+
+    self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'ACCEPTED' });
+    await page.waitForChanges();
+    expect(emptyStates()).toEqual(['No microphone found']);
     page.root.remove();
   });
 
