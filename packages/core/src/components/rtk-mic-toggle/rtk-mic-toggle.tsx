@@ -278,7 +278,13 @@ export class RtkMicToggle {
     }
 
     const { tooltipLabel, label, icon, classList, showWarning, disable } = this.getState();
-    const hideSpeakers = isFirefox(this.meeting);
+    /**
+     * NOTE(ravindra-cloudflare):
+     * Safari & firefox don't allow speaker selection.
+     * Keeping the speaker visibility logic consistent,
+     * with rtk-speaker-selector component.
+     */
+    const hideSpeakers = isFirefox(this.meeting) || this.speakerDevices.length === 0;
 
     return (
       <Host title={label}>
@@ -317,7 +323,13 @@ export class RtkMicToggle {
               </button>
               <rtk-menu-list role="menu" iconPack={this.iconPack} t={this.t}>
                 {this.audioInputDevices.length === 0 && (
-                  <div class="empty-devices">{this.t('not_found_microphone')}</div>
+                  <div class="empty-devices">
+                    {this.t(
+                      this.micPermission === 'NOT_REQUESTED' || this.hasPermissionError()
+                        ? 'device_selector_permission_needed_microphone'
+                        : 'not_found_microphone'
+                    )}
+                  </div>
                 )}
                 {this.audioInputDevices.map((device) => (
                   <rtk-menu-item
@@ -335,9 +347,6 @@ export class RtkMicToggle {
                   </rtk-menu-item>
                 ))}
                 {!hideSpeakers && <div class="menu-divider" role="separator" />}
-                {!hideSpeakers && this.speakerDevices.length === 0 && (
-                  <div class="empty-devices">{this.t('not_found_speaker')}</div>
-                )}
                 {!hideSpeakers &&
                   this.speakerDevices.map((device) => (
                     <rtk-menu-item
