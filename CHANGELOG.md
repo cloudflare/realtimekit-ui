@@ -1,3 +1,10 @@
+# [2.2.0-staging.11](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.10...@cloudflare/realtimekit-ui-v2.2.0-staging.11) (2026-12-01)
+
+
+### Bug Fixes
+
+* **audio:** silence removed remote tracks in Chromium ([#228](https://github.com/cloudflare/realtimekit-ui/issues/228)) ([ac8f737](https://github.com/cloudflare/realtimekit-ui/commit/ac8f73764472352c4da5875f59e9904d3d4bf381))
+
 # [2.2.0-staging.10](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.9...@cloudflare/realtimekit-ui-v2.2.0-staging.10) (2026-11-30)
 
 
