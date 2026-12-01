@@ -319,7 +319,13 @@ export class RtkCameraToggle {
               </button>
               <rtk-menu-list role="menu" iconPack={this.iconPack} t={this.t}>
                 {this.videoDevices.length === 0 && (
-                  <div class="empty-devices">{this.t('not_found_camera')}</div>
+                  <div class="empty-devices">
+                    {this.t(
+                      this.cameraPermission === 'ACCEPTED'
+                        ? 'not_found_camera'
+                        : 'device_selector_permission_needed_camera'
+                    )}
+                  </div>
                 )}
                 {this.videoDevices.map((device) => (
                   <rtk-menu-item
