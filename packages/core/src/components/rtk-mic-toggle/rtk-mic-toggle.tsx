@@ -325,9 +325,9 @@ export class RtkMicToggle {
                 {this.audioInputDevices.length === 0 && (
                   <div class="empty-devices">
                     {this.t(
-                      this.micPermission === 'ACCEPTED'
-                        ? 'not_found_microphone'
-                        : 'device_selector_permission_needed_microphone'
+                      this.micPermission === 'NOT_REQUESTED' || this.hasPermissionError()
+                        ? 'device_selector_permission_needed_microphone'
+                        : 'not_found_microphone'
                     )}
                   </div>
                 )}

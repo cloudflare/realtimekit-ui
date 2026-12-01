@@ -146,9 +146,24 @@ describe('<rtk-mic-toggle> device menu', () => {
     await page.waitForChanges();
     expect(emptyStates()).toEqual(['Microphone permission needed']);
 
+    self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'SYSTEM_DENIED' });
+    await page.waitForChanges();
+    expect(emptyStates()).toEqual(['Microphone permission needed']);
+
     self.emit('mediaPermissionUpdate', { kind: 'audio', message: 'ACCEPTED' });
     await page.waitForChanges();
     expect(emptyStates()).toEqual(['No microphone found']);
+    page.root.remove();
+  });
+
+  it('reports no microphone when the microphone could not start and none is listed', async () => {
+    const { page } = await createToggle({ audioPermission: 'COULD_NOT_START' });
+
+    expect(
+      Array.from(page.root.shadowRoot.querySelectorAll('.empty-devices')).map(
+        (el) => el.textContent
+      )
+    ).toEqual(['No microphone found']);
     page.root.remove();
   });
 

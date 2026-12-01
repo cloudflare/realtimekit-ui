@@ -156,9 +156,22 @@ describe('<rtk-camera-toggle> device menu', () => {
     await page.waitForChanges();
     expect(emptyStates()).toEqual(['Camera permission needed']);
 
+    self.emit('mediaPermissionUpdate', { kind: 'video', message: 'SYSTEM_DENIED' });
+    await page.waitForChanges();
+    expect(emptyStates()).toEqual(['Camera permission needed']);
+
     self.emit('mediaPermissionUpdate', { kind: 'video', message: 'ACCEPTED' });
     await page.waitForChanges();
     expect(emptyStates()).toEqual(['No camera found']);
+    page.root.remove();
+  });
+
+  it('reports no camera when the camera could not start and none is listed', async () => {
+    const { page } = await createToggle({ videoPermission: 'COULD_NOT_START' });
+
+    expect(page.root.shadowRoot.querySelector('.empty-devices').textContent).toBe(
+      'No camera found'
+    );
     page.root.remove();
   });
 

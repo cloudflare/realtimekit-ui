@@ -321,9 +321,9 @@ export class RtkCameraToggle {
                 {this.videoDevices.length === 0 && (
                   <div class="empty-devices">
                     {this.t(
-                      this.cameraPermission === 'ACCEPTED'
-                        ? 'not_found_camera'
-                        : 'device_selector_permission_needed_camera'
+                      this.cameraPermission === 'NOT_REQUESTED' || this.hasPermissionError()
+                        ? 'device_selector_permission_needed_camera'
+                        : 'not_found_camera'
                     )}
                   </div>
                 )}
