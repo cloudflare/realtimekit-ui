@@ -1,3 +1,10 @@
+# [2.2.0-staging.12](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.11...@cloudflare/realtimekit-ui-v2.2.0-staging.12) (2026-12-01)
+
+
+### Bug Fixes
+
+* **media-toggles:** hiding speakers for safari to be consistent, added permission hints ([#229](https://github.com/cloudflare/realtimekit-ui/issues/229)) ([27e3de9](https://github.com/cloudflare/realtimekit-ui/commit/27e3de95b2f16d368cf57345b6bc8598fc244436))
+
 # [2.2.0-staging.11](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.10...@cloudflare/realtimekit-ui-v2.2.0-staging.11) (2026-12-01)
 
 
