@@ -1,3 +1,27 @@
+# [2.2.0](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.1.0...@cloudflare/realtimekit-ui-v2.2.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **audio:** silence removed remote tracks in Chromium ([#228](https://github.com/cloudflare/realtimekit-ui/issues/228)) ([ac8f737](https://github.com/cloudflare/realtimekit-ui/commit/ac8f73764472352c4da5875f59e9904d3d4bf381))
+* **firefox:** device list was not refreshed, speakers were never there ([#224](https://github.com/cloudflare/realtimekit-ui/issues/224)) ([d9d0978](https://github.com/cloudflare/realtimekit-ui/commit/d9d09781971709c6495855fd6c3e50283d65e39b))
+* **logs:** upgrading realtimekit for proper type ([d8fc02b](https://github.com/cloudflare/realtimekit-ui/commit/d8fc02b2d4f2ee46d0e414ea3232e8a37d3d0352))
+* **media-toggles:** hiding speakers for safari to be consistent, added permission hints ([#229](https://github.com/cloudflare/realtimekit-ui/issues/229)) ([27e3de9](https://github.com/cloudflare/realtimekit-ui/commit/27e3de95b2f16d368cf57345b6bc8598fc244436))
+* **notifications:** do not emit notifications for reconnecting participants ([#218](https://github.com/cloudflare/realtimekit-ui/issues/218)) ([c77533b](https://github.com/cloudflare/realtimekit-ui/commit/c77533ba0ba94136edbcbd98b160f58d1612d943))
+* **notifications:** ensure backward compatibility for existing users ([#226](https://github.com/cloudflare/realtimekit-ui/issues/226)) ([2857659](https://github.com/cloudflare/realtimekit-ui/commit/2857659b18bc24119402aa0a41a3849f7bffa168))
+* **pip:** showing hls player for livestream viewer ([#225](https://github.com/cloudflare/realtimekit-ui/issues/225)) ([fd117fb](https://github.com/cloudflare/realtimekit-ui/commit/fd117fb9be9d6192c0487afd987354d7e392ce97))
+* **rtk-screenshare-view:** when a viewer reconnects, they do not inform sharer of their state ([#227](https://github.com/cloudflare/realtimekit-ui/issues/227)) ([02996eb](https://github.com/cloudflare/realtimekit-ui/commit/02996ebd85cbd7b932ffdad969a8f8b61538b988))
+* **screenshare:** added override to disable screenshare tracking, if customers want to ([#222](https://github.com/cloudflare/realtimekit-ui/issues/222)) ([c8bcf73](https://github.com/cloudflare/realtimekit-ui/commit/c8bcf738b2f5e69e56a7ebef9f50125bf58a76b1))
+* **sdk-version-reporting:** report ui kit sdk name and versions ([8d87b6b](https://github.com/cloudflare/realtimekit-ui/commit/8d87b6b150e18d2a33639fa7baaade9c4aa49689))
+
+
+### Features
+
+* **device-list-alongside-media-toggles:** rtk-mic-toggle & rtk-camera-toggle now have device dropdowns and slots for noise cancellation and video effects ([#214](https://github.com/cloudflare/realtimekit-ui/issues/214)) ([bb71819](https://github.com/cloudflare/realtimekit-ui/commit/bb7181918d896ec7a01d9b5bd009da5c0f7faf86))
+* **notifications:** ability to customize notification sound, duration, and toggle ([#220](https://github.com/cloudflare/realtimekit-ui/issues/220)) ([5869c2d](https://github.com/cloudflare/realtimekit-ui/commit/5869c2dd7ff31e9ece8dfcd1f7db0af89e540cb5))
+* **pip:** added screenshare support in PIP, fixed every known pip bug ([#213](https://github.com/cloudflare/realtimekit-ui/issues/213)) ([d7b28b4](https://github.com/cloudflare/realtimekit-ui/commit/d7b28b4ff957994fc6fa5e352c2f9056d7a5875f))
+* **screenshare:** answering the question that gets asked in every meeting - can you see my screen ([#217](https://github.com/cloudflare/realtimekit-ui/issues/217)) ([33a08b4](https://github.com/cloudflare/realtimekit-ui/commit/33a08b41b4eae07dcd771aa626e973d80e71cf9a))
+
 # [2.2.0-staging.12](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0-staging.11...@cloudflare/realtimekit-ui-v2.2.0-staging.12) (2026-12-01)
 
 
