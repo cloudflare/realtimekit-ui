@@ -175,6 +175,7 @@ export class RtkLivestreamPlayer {
 
   private cleanupPlayer = () => {
     this.playerState = PlayerState.IDLE;
+    this.meeting?.participants?.pip?.removeLivestreamPlaybackSource();
     if (this.videoRef) {
       this.hls?.destroy();
       this.hls = null;
@@ -462,6 +463,7 @@ export class RtkLivestreamPlayer {
   }
 
   disconnectedCallback() {
+    this.meeting?.participants?.pip?.removeLivestreamPlaybackSource();
     this.meeting.livestream.removeListener('livestreamUpdate', this.livestreamUpdateListener);
     this.videoRef.removeEventListener('timeupdate', this.updateProgress);
     clearInterval(this.statsIntervalTimer);
@@ -510,6 +512,7 @@ export class RtkLivestreamPlayer {
                 if (this.playerState === PlayerState.PAUSED) {
                   this.playerState = PlayerState.PLAYING;
                 }
+                this.meeting.participants.pip?.addLivestreamPlaybackSource(this.videoRef);
               }}
               onPause={() => (this.playerState = PlayerState.PAUSED)}
             ></video>

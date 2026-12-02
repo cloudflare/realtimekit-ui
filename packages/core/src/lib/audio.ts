@@ -92,8 +92,13 @@ export default class RTKAudio {
     if (owners.audioIds.size > 0) return;
 
     // Remove the physical track only after its final logical owner is gone.
+    // Chromium can keep rendering a removed WebRTC track while another track plays.
+    const rebindStream =
+      !this.audio.paused && this.meeting.__internals__.browserSpecs.isChromiumBased();
+    if (rebindStream) this.audio.srcObject = null;
     this.audioStream.removeTrack(owners.track);
     this.trackOwners.delete(trackId);
+    if (rebindStream && this.trackOwners.size > 0) this.play();
   }
 
   async play() {
