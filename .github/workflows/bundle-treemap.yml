@@ -1,0 +1,88 @@
+name: Bundle treemap
+on:
+  pull_request:
+    branches:
+      - staging
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  treemap:
+    name: Draw bundle treemap
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+
+      - name: Install dependencies
+        run: npm install --no-fund --no-audit
+
+      - name: Draw the treemap
+        # Builds the core package with source maps, only in this job, and draws
+        # packages/core/tmp/loader-bundle-treemap.svg.
+        run: npm run bundle-treemap -w packages/core
+
+      - name: Turn the treemap into a PNG
+        id: png
+        # The SVG is uploaded when this step fails, for example when Chrome is missing.
+        continue-on-error: true
+        working-directory: packages/core/tmp
+        # The window has the size of the picture that the script draws.
+        run: |
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)"
+          "$chrome" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=2400,1500 \
+            --screenshot="$PWD/loader-bundle-treemap.png" "file://$PWD/loader-bundle-treemap.svg"
+          test -s loader-bundle-treemap.png
+
+      - name: Upload the treemap
+        id: upload-treemap
+        uses: actions/upload-artifact@v7
+        with:
+          path: packages/core/tmp/loader-bundle-treemap.${{ steps.png.outcome == 'success' && 'png' || 'svg' }}
+          # Not zipped, so the link in the comment opens the picture in the browser.
+          archive: false
+          if-no-files-found: error
+          # A second attempt of the same run replaces the picture of the first attempt.
+          overwrite: true
+          retention-days: 1
+
+      - name: Write the comment
+        env:
+          ARTIFACT_URL: ${{ steps.upload-treemap.outputs.artifact-url }}
+        # The first line is a hidden marker. The next step finds its own comment with it.
+        run: |
+          {
+            echo '<!-- bundle-treemap -->'
+            echo '### Bundle treemap: `dist/esm/loader.js`'
+            echo
+            echo "[Open the picture]($ARTIFACT_URL). It shows the size of the file and of every component, npm package and other source file in it."
+            echo 'The link works for 1 day and needs a GitHub login.'
+          } > bundle-treemap-comment.md
+          cat bundle-treemap-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment on PR
+        # A pull request from a fork gets a read-only token, so it cannot comment.
+        # The link is then on the summary page of the workflow run.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Updates the comment of an earlier run. Creates the comment on the first run.
+        run: |
+          comment_id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- bundle-treemap -->")) | .id' | head -n 1)"
+          if [ -n "$comment_id" ]; then
+            gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
+              -F body=@bundle-treemap-comment.md
+          else
+            gh api --silent --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+              -F body=@bundle-treemap-comment.md
+          fi

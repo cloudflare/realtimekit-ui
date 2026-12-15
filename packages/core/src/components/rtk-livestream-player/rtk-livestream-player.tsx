@@ -1,5 +1,5 @@
 import type { LivestreamState } from '@cloudflare/realtimekit';
-import Hls from 'hls.js';
+import type Hls from 'hls.js';
 import {
   Component,
   h,
@@ -22,6 +22,16 @@ import {
 } from '../../utils/livestream';
 import { SyncWithStore } from '../../utils/sync-with-store';
 import { formatSecondsToHHMMSS } from '../../utils/time';
+
+// The hosted file is hls.js 1.6.16 with a wrapper that stores the `Hls` class on the script
+// element that loads the file. It sets no global. The browser runs the file only if it matches
+// the hash. To change the version, upload a new file and change the URL and the hash together.
+const HLS_SCRIPT_URL = 'https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js';
+const HLS_SCRIPT_INTEGRITY =
+  'sha384-+PN8KWOB2C8jxnSNjulQ65AjqD7ueWM0u+LIrl/BljqQgT5I8L93I0K11HhqWUFD';
+
+// The running or finished download of hls.js. All players on the page share it.
+let hlsDownload: Promise<typeof Hls>;
 
 @Component({
   tag: 'rtk-livestream-player',
@@ -331,12 +341,42 @@ export class RtkLivestreamPlayer {
     return { isError, errorMessage };
   };
 
+  /**
+   * Downloads hls.js from the CDN, so that it is not part of the UI Kit bundle.
+   * The players on a page share one download. A failed download is tried again on the next call.
+   * @returns the `Hls` class
+   */
+  private loadHls = (): Promise<typeof Hls> => {
+    if (!hlsDownload) {
+      hlsDownload = new Promise((resolveHls, rejectHls) => {
+        const hlsScript = document.createElement('script');
+        hlsScript.src = HLS_SCRIPT_URL;
+        hlsScript.integrity = HLS_SCRIPT_INTEGRITY;
+        hlsScript.crossOrigin = 'anonymous';
+        // The hosted file stores the `Hls` class on its script element.
+        hlsScript.onload = () => resolveHls((hlsScript as unknown as { Hls: typeof Hls }).Hls);
+        hlsScript.onerror = () => {
+          hlsScript.remove();
+          hlsDownload = undefined;
+          rejectHls(new Error(`Could not load ${HLS_SCRIPT_URL}`));
+        };
+        document.head.appendChild(hlsScript);
+      });
+    }
+    return hlsDownload;
+  };
+
   private initialiseAndPlayStream = async () => {
     try {
       this.meeting.__internals__.logger.info(
         `rtk-livestream-player:: About to initialise HLS. VideoRef? ${!!this
           .videoRef} playbackUrl: ${this.playbackUrl}`
       );
+      // hls.js is downloaded here, when a livestream starts to play. It is not in the bundle.
+      const Hls = await this.loadHls();
+      // While hls.js loads, the livestream can stop, the player can be removed,
+      // or a second call can start the player.
+      if (!this.videoRef || !this.playbackUrl || this.hls) return;
       if (Hls.isSupported()) {
         this.meeting.__internals__.logger.info(
           `rtk-livestream-player:: Initialising HLS. HLS is Supported`
