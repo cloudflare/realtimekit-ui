@@ -29,7 +29,7 @@ import { Component, Host, h, VNode, Prop, State, Method } from '@stencil/core';
 import { defaultIconPack, IconPack } from '../../lib/icons';
 import { RtkI18n, useLanguage } from '../../lib/lang';
 import { SyncWithStore } from '../../utils/sync-with-store';
-import { debounce } from 'lodash-es';
+import debounce from 'lodash-es/debounce';
 export interface DataNode {
   id: string;
   [key: string]: any;

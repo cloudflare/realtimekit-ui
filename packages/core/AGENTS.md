@@ -61,7 +61,10 @@ npm run dev      # stencil build --dev --watch + www server
 npm test         # stencil test --spec --e2e
 npm run lint     # eslint src/
 npm run lint:fix # eslint --fix
+npm run bundle-treemap -w packages/core # run from the repo root: picture of what fills dist/esm/loader.js
 ```
+
+`bundle-treemap` builds with source maps and writes the picture to `tmp/loader-bundle-treemap.svg`. A normal build has no source maps. `.github/workflows/bundle-treemap.yml` runs it on every pull request and posts the sizes as a comment.
 
 `prepublishOnly` / `postpublish` scripts swap `package.json` fields for publish hygiene via `prepublish.js`.
 

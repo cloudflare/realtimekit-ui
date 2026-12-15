@@ -28,6 +28,10 @@ import { formatSecondsToHHMMSS } from '../../utils/time';
 // the hash. To change the version, upload a new file and change the URL and the hash together.
 // The language texts `livestream.error_hls_file_download_failed` and
 // `livestream.error_hls_file_invalid` contain the URL too. Change it there as well.
+//
+// The browser loads the file with a script element. An application with a strict
+// Content Security Policy must allow `https://rtk-assets.realtime.cloudflare.com` in
+// `script-src`. If it does not, the browser blocks the file and the livestream does not play.
 const HLS_SCRIPT_URL = 'https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js';
 const HLS_SCRIPT_INTEGRITY =
   'sha384-+PN8KWOB2C8jxnSNjulQ65AjqD7ueWM0u+LIrl/BljqQgT5I8L93I0K11HhqWUFD';

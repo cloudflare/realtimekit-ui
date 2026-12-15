@@ -6,7 +6,7 @@ import { Component, Host, h, Prop, State, Watch, Event, EventEmitter } from '@st
 import { RtkI18n, useLanguage } from '../../lib/lang';
 import { createDefaultConfig } from '../../exports';
 import { SyncWithStore } from '../../utils/sync-with-store';
-import { debounce } from 'lodash-es';
+import debounce from 'lodash-es/debounce';
 
 export type ParticipantsViewMode = 'sidebar';
 

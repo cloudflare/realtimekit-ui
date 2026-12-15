@@ -1,7 +1,7 @@
 import { Component, Prop, State, Watch, h, writeTask } from '@stencil/core';
 import { IconPack, defaultIconPack } from '../../exports';
 import { SyncWithStore } from '../../utils/sync-with-store';
-import { debounce } from 'lodash-es';
+import debounce from 'lodash-es/debounce';
 
 interface Message {
   id: string;
