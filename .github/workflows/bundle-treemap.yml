@@ -10,9 +10,50 @@ permissions:
   pull-requests: write
 
 jobs:
+  build-base:
+    name: Measure base branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # Without `ref`, checkout takes the pull request itself, and the comment compares the PR with the PR.
+          ref: ${{ github.event.pull_request.base.sha }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+
+      - name: Install dependencies
+        run: npm install --no-fund --no-audit
+
+      - name: Build and measure
+        # A base branch that has the treemap script also measures the sections of loader.js.
+        # A base branch from before that script builds nothing in the first command.
+        run: |
+          npm run bundle-treemap -w packages/core --if-present
+          if [ ! -f packages/core/dist/esm/loader.js ]; then
+            npm run build -w packages/core
+          fi
+          mkdir base-measure
+          cp packages/core/dist/esm/loader.js base-measure/
+          if [ -f packages/core/tmp/loader-bundle-sections.json ]; then
+            cp packages/core/tmp/loader-bundle-sections.json base-measure/
+          fi
+
+      - name: Upload base sizes
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-measure
+          path: base-measure
+          if-no-files-found: error
+          retention-days: 1
+
   treemap:
     name: Draw bundle treemap
     runs-on: ubuntu-latest
+    needs: build-base
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -25,10 +66,16 @@ jobs:
       - name: Install dependencies
         run: npm install --no-fund --no-audit
 
+      - name: Download base sizes
+        uses: actions/download-artifact@v4
+        with:
+          name: base-measure
+          path: base-measure
+
       - name: Draw the treemap
-        # Builds the core package with source maps, only in this job, and draws
-        # packages/core/tmp/loader-bundle-treemap.svg.
-        run: npm run bundle-treemap -w packages/core
+        # Builds the core package with source maps, only in this job. The script then writes the
+        # picture and the size table for the comment into packages/core/tmp.
+        run: npm run bundle-treemap -w packages/core -- --base ../../base-measure
 
       - name: Turn the treemap into a PNG
         id: png
@@ -55,23 +102,25 @@ jobs:
           retention-days: 1
 
       - name: Write the comment
+        working-directory: packages/core/tmp
         env:
           ARTIFACT_URL: ${{ steps.upload-treemap.outputs.artifact-url }}
         # The first line is a hidden marker. The next step finds its own comment with it.
         run: |
           {
             echo '<!-- bundle-treemap -->'
-            echo '### Bundle treemap: `dist/esm/loader.js`'
+            cat loader-bundle-comment.md
             echo
-            echo "[Open the picture]($ARTIFACT_URL). It shows the size of the file and of every component, npm package and other source file in it."
+            echo "[Open the treemap picture]($ARTIFACT_URL). It has one box for every component, npm package and other source file."
             echo 'The link works for 1 day and needs a GitHub login.'
-          } > bundle-treemap-comment.md
-          cat bundle-treemap-comment.md >> "$GITHUB_STEP_SUMMARY"
+          } > pull-request-comment.md
+          cat pull-request-comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Comment on PR
         # A pull request from a fork gets a read-only token, so it cannot comment.
-        # The link is then on the summary page of the workflow run.
+        # The comment is then on the summary page of the workflow run.
         if: github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: packages/core/tmp
         env:
           PR_NUMBER: ${{ github.event.number }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -81,8 +130,8 @@ jobs:
             --jq '.[] | select(.body | startswith("<!-- bundle-treemap -->")) | .id' | head -n 1)"
           if [ -n "$comment_id" ]; then
             gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
-              -F body=@bundle-treemap-comment.md
+              -F body=@pull-request-comment.md
           else
             gh api --silent --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
-              -F body=@bundle-treemap-comment.md
+              -F body=@pull-request-comment.md
           fi

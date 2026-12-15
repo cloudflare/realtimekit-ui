@@ -22,11 +22,18 @@ afterEach(() => {
 async function createPlayer({
   pipAvailable = true,
   isHlsDownloaded = true,
-}: { pipAvailable?: boolean; isHlsDownloaded?: boolean } = {}) {
+  language,
+}: {
+  pipAvailable?: boolean;
+  isHlsDownloaded?: boolean;
+  /** Texts of an application that replace the default English texts. */
+  language?: Record<string, string>;
+} = {}) {
   jest.resetModules();
   const { h } = await import('@stencil/core');
   const { newSpecPage } = await import('@stencil/core/testing');
   const { default: Hls } = await import('hls.js');
+  const { useLanguage } = await import('../../lib/lang');
   const { RtkLivestreamPlayer } = await import('./rtk-livestream-player');
   jest.spyOn(Hls, 'isSupported').mockReturnValue(true);
   jest.spyOn(Hls.prototype, 'loadSource').mockImplementation(() => {});
@@ -48,7 +55,11 @@ async function createPlayer({
   };
   const page = await newSpecPage({
     components: [RtkLivestreamPlayer],
-    template: () => h('rtk-livestream-player', { meeting: meeting as unknown as Meeting }),
+    template: () =>
+      h('rtk-livestream-player', {
+        meeting: meeting as unknown as Meeting,
+        ...(language && { t: useLanguage(language) }),
+      }),
   });
   const root = page.root;
   if (root?.shadowRoot == null) throw new Error('Livestream player did not render');
@@ -58,16 +69,23 @@ async function createPlayer({
 
   const getHlsScripts = () => page.doc.head.querySelectorAll('script');
   const getHlsScript = () => getHlsScripts()[0] ?? null;
+  // The first wait lets the player go on with its start, the second one renders the result.
+  const waitForPlayerStart = async () => {
+    await page.waitForChanges();
+    await page.waitForChanges();
+  };
   const finishHlsDownload = async () => {
     const hlsScript = getHlsScript();
     (hlsScript as unknown as { Hls: typeof Hls }).Hls = Hls;
     hlsScript.onload(new Event('load'));
-    await page.waitForChanges();
+    await waitForPlayerStart();
   };
   const failHlsDownload = async () => {
     getHlsScript().onerror(new Event('error'));
-    await page.waitForChanges();
+    await waitForPlayerStart();
   };
+  // The text next to the spinner or the warning icon.
+  const getPlayerMessage = () => root.shadowRoot.querySelector('.loader p')?.textContent;
   if (isHlsDownloaded) await finishHlsDownload();
 
   return {
@@ -82,6 +100,8 @@ async function createPlayer({
     getHlsScript,
     finishHlsDownload,
     failHlsDownload,
+    waitForPlayerStart,
+    getPlayerMessage,
   };
 }
 
@@ -204,14 +224,136 @@ describe('<rtk-livestream-player> hls.js download', () => {
     const { logger, getHlsScript, failHlsDownload } = await createPlayer({
       isHlsDownloaded: false,
     });
+    const failedHlsScript = getHlsScript();
 
     await failHlsDownload();
 
     expect(attachMedia).not.toHaveBeenCalled();
-    expect(getHlsScript()).toBeNull();
+    expect(failedHlsScript.parentNode).toBeNull();
     expect(logger.error).toHaveBeenCalledWith(`rtk-livestream-player:: HLS couldn't initialise.`, {
       error: new Error(
-        'Could not load https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js'
+        'Download from https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js failed.'
+      ),
+    });
+  });
+
+  it('shows the starting message while hls.js downloads', async () => {
+    const { getPlayerMessage } = await createPlayer({ isHlsDownloaded: false });
+
+    expect(getPlayerMessage()).toBe('Livestream is starting...');
+  });
+
+  it('shows which download failed when the hls.js download fails', async () => {
+    const { getPlayerMessage, failHlsDownload } = await createPlayer({ isHlsDownloaded: false });
+
+    await failHlsDownload();
+
+    expect(getPlayerMessage()).toBe(
+      'Could not load the livestream player. Download from https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js failed.'
+    );
+  });
+
+  it('shows the text of the application when the hls.js download fails', async () => {
+    const { getPlayerMessage, failHlsDownload } = await createPlayer({
+      isHlsDownloaded: false,
+      language: {
+        'livestream.error_hls_file_download_failed':
+          'Der Livestream-Player konnte nicht geladen werden.',
+      },
+    });
+
+    await failHlsDownload();
+
+    expect(getPlayerMessage()).toBe('Der Livestream-Player konnte nicht geladen werden.');
+  });
+
+  it('shows the text of the application when the downloaded file does not provide hls.js', async () => {
+    const { getHlsScript, getPlayerMessage, waitForPlayerStart } = await createPlayer({
+      isHlsDownloaded: false,
+      language: {
+        'livestream.error_hls_file_invalid': 'Die Datei des Livestream-Players ist fehlerhaft.',
+      },
+    });
+
+    getHlsScript().onload(new Event('load'));
+    await waitForPlayerStart();
+
+    expect(getPlayerMessage()).toBe('Die Datei des Livestream-Players ist fehlerhaft.');
+  });
+
+  it('tries the download once more after it failed, and then stops', async () => {
+    const { getHlsScripts, failHlsDownload } = await createPlayer({ isHlsDownloaded: false });
+
+    await failHlsDownload();
+    expect(getHlsScripts().length).toBe(1);
+    await failHlsDownload();
+
+    expect(getHlsScripts().length).toBe(0);
+  });
+
+  it('removes the error message when a later download succeeds', async () => {
+    const { video, getPlayerMessage, failHlsDownload, finishHlsDownload } = await createPlayer({
+      isHlsDownloaded: false,
+    });
+    await failHlsDownload();
+
+    await finishHlsDownload();
+
+    expect(getPlayerMessage()).toBe('Livestream is starting...');
+    expect(attachMedia).toHaveBeenCalledTimes(1);
+    expect(attachMedia).toHaveBeenCalledWith(video);
+  });
+
+  it('removes the error message when the livestream restarts', async () => {
+    const { page, livestream, getPlayerMessage, failHlsDownload } = await createPlayer({
+      isHlsDownloaded: false,
+    });
+    await failHlsDownload();
+    await failHlsDownload();
+
+    livestream.state = 'IDLE';
+    livestream.playbackUrl = undefined;
+    livestream.emit('livestreamUpdate', 'IDLE');
+    await page.waitForChanges();
+    livestream.state = 'LIVESTREAMING';
+    livestream.playbackUrl = PLAYBACK_URL;
+    livestream.emit('livestreamUpdate', 'LIVESTREAMING');
+    await page.waitForChanges();
+
+    expect(getPlayerMessage()).toBe('Livestream is starting...');
+  });
+
+  it('shows the unknown error message when hls.js fails to start the stream', async () => {
+    const { logger, getPlayerMessage, finishHlsDownload } = await createPlayer({
+      isHlsDownloaded: false,
+    });
+    attachMedia.mockImplementation(() => {
+      throw new Error('hls.js could not attach the video');
+    });
+
+    await finishHlsDownload();
+
+    expect(getPlayerMessage()).toBe('An unknown error occurred.');
+    expect(logger.error).toHaveBeenCalledWith(`rtk-livestream-player:: HLS couldn't initialise.`, {
+      error: new Error('hls.js could not attach the video'),
+    });
+  });
+
+  it('shows which file is wrong when the downloaded file does not provide hls.js', async () => {
+    const { logger, getHlsScript, getHlsScripts, getPlayerMessage, waitForPlayerStart } =
+      await createPlayer({ isHlsDownloaded: false });
+
+    getHlsScript().onload(new Event('load'));
+    await waitForPlayerStart();
+
+    expect(getPlayerMessage()).toBe(
+      'Could not load the livestream player. The file from https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js does not contain hls.js.'
+    );
+    expect(attachMedia).not.toHaveBeenCalled();
+    expect(getHlsScripts().length).toBe(1);
+    expect(logger.error).toHaveBeenCalledWith(`rtk-livestream-player:: HLS couldn't initialise.`, {
+      error: new Error(
+        'The file from https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js does not contain hls.js.'
       ),
     });
   });

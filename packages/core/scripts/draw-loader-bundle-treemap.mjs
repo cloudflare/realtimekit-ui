@@ -2,22 +2,26 @@
 
 // Draws `loader-bundle-treemap.svg`: a treemap of `dist/esm/loader.js` with one box per
 // component, per npm package and per other source file. The picture names the size of the file,
-// and every box names its size and its share of the file. The treemap page of
-// rollup-plugin-visualizer shows these numbers only on hover, so this script draws the picture
-// from the numbers that the visualizer measured.
+// and every box that is big enough for a label names its size and its share of the file. The
+// treemap page of rollup-plugin-visualizer shows these numbers only on hover, so this script
+// draws the picture from the numbers that the visualizer measured.
 //
-// On a developer machine, the picture goes to the desktop and opens. In a CI workflow, which
-// sets the `CI` variable, the picture goes to `tmp/` and does not open.
+// The script writes into `tmp/`, which git ignores:
+// - `loader-bundle-treemap.svg`: the picture. On a developer's Mac it also opens.
+// - `loader-bundle-sections.json`: the size of each section of the picture.
+// - `loader-bundle-comment.md`: the size table for the pull request comment. It is written only
+//   with `--base <folder>`. The folder holds the `loader.js` of the base branch, and the
+//   `loader-bundle-sections.json` of the base branch if that branch has this script.
 //
 // Run `npm run bundle-treemap -w packages/core`. It builds with `ANALYZE_BUNDLE=1`, so that the
 // build has source maps and the visualizer writes `tmp/loader-bundle-stats.json`, and then it
 // runs this script.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
 const packageFolder = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,8 +34,18 @@ const SECTION_HEADER_HEIGHT_PX = 22;
 const BOX_GAP_PX = 2;
 const AVERAGE_CHARACTER_WIDTH_PX = 6.1;
 
-const formatKilobytes = (byteCount) => `${(byteCount / 1000).toFixed(1)} kB`;
+const formatKilobytes = (byteCount, fractionDigits = 1) =>
+  `${(byteCount / 1000).toFixed(fractionDigits)} kB`;
 const sumBytes = (nodes) => nodes.reduce((totalBytes, node) => totalBytes + node.bytes, 0);
+const gzipBytes = (fileContent) => gzipSync(fileContent, { level: 9 }).length;
+
+function formatChange(baseByteCount, byteCount) {
+  if (byteCount === baseByteCount) return 'no change';
+  const changeBytes = byteCount - baseByteCount;
+  const sign = changeBytes > 0 ? '+' : '';
+  const changePercent = (100 * changeBytes) / baseByteCount;
+  return `${sign}${formatKilobytes(changeBytes, 2)} (${sign}${changePercent.toFixed(2)}%)`;
+}
 
 // Collects every source file of the bundle as `{ sourcePath, bytes }`.
 function collectSources(stats) {
@@ -195,14 +209,14 @@ const svgParts = [
     16,
     26,
     `${LOADER_FILE}: ${formatKilobytes(loaderCode.length)}, ${formatKilobytes(
-      gzipSync(loaderCode, { level: 9 }).length
+      gzipBytes(loaderCode)
     )} gzip`,
     'font-size="19" font-weight="700" fill="#1f2328"'
   ),
   drawText(
     16,
     45,
-    'Each box is one component, one npm package or one other source file. Its surface, its size and its percentage are its share of the file. The file is not minified.',
+    'Each box is one component, one npm package or one other source file. Its surface is its share of the file. A box that is big enough also names its size and its percentage. The file is not minified.',
     'font-size="12" fill="#57606a"'
   ),
 ];
@@ -259,12 +273,60 @@ for (const sectionBox of layoutTreemap(sections, treemapArea)) {
 }
 svgParts.push('</svg>');
 
-const isCi = Boolean(process.env.CI);
-const treemapFile = path.join(
-  isCi ? path.join(packageFolder, 'tmp') : path.join(homedir(), 'Desktop'),
-  'loader-bundle-treemap.svg'
-);
+const outputFolder = path.join(packageFolder, 'tmp');
+const treemapFile = path.join(outputFolder, 'loader-bundle-treemap.svg');
 writeFileSync(treemapFile, svgParts.join('\n'));
 console.log(`Treemap of ${LOADER_FILE}: ${treemapFile}`);
+
+const sectionSizes = sections.map(({ name, bytes }) => ({ name, bytes }));
+writeFileSync(
+  path.join(outputFolder, 'loader-bundle-sections.json'),
+  `${JSON.stringify(sectionSizes, null, 2)}\n`
+);
+
+const { values: options } = parseArgs({ options: { base: { type: 'string' } } });
+if (options.base) {
+  const baseLoaderCode = readFileSync(path.join(options.base, 'loader.js'));
+  // A base branch from before this script has no section sizes.
+  const baseSectionsFile = path.join(options.base, 'loader-bundle-sections.json');
+  const baseSectionSizes = existsSync(baseSectionsFile)
+    ? JSON.parse(readFileSync(baseSectionsFile, 'utf8'))
+    : undefined;
+
+  const formatRow = (rowTitle, baseByteCount, byteCount) =>
+    baseByteCount === undefined
+      ? `| ${rowTitle} | not measured | ${formatKilobytes(byteCount, 2)} | not measured |`
+      : `| ${rowTitle} | ${formatKilobytes(baseByteCount, 2)} | ${formatKilobytes(
+          byteCount,
+          2
+        )} | ${formatChange(baseByteCount, byteCount)} |`;
+
+  const commentLines = [
+    `### Bundle treemap: \`${LOADER_FILE}\``,
+    '',
+    '| | Base | This pull request | Change |',
+    '| --- | ---: | ---: | ---: |',
+    formatRow('Size', baseLoaderCode.length, loaderCode.length),
+    formatRow('Size, gzip', gzipBytes(baseLoaderCode), gzipBytes(loaderCode)),
+    ...sectionSizes.map(({ name, bytes }) =>
+      formatRow(
+        name,
+        baseSectionSizes?.find((baseSection) => baseSection.name === name)?.bytes,
+        bytes
+      )
+    ),
+    '',
+    'The file is not minified. The rows below "Size, gzip" split the size without gzip.',
+    '"No source file" is comments, blank lines and generated helper code.',
+  ];
+  if (!baseSectionSizes) {
+    commentLines.push('The base branch has no treemap script yet, so its parts are not measured.');
+  }
+  writeFileSync(
+    path.join(outputFolder, 'loader-bundle-comment.md'),
+    `${commentLines.join('\n')}\n`
+  );
+}
+
 // `open` is the macOS command that opens a file in its default application.
-if (!isCi) execFileSync('open', [treemapFile]);
+if (!process.env.CI && process.platform === 'darwin') execFileSync('open', [treemapFile]);

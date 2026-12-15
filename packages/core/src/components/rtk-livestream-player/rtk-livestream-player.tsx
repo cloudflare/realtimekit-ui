@@ -26,6 +26,8 @@ import { formatSecondsToHHMMSS } from '../../utils/time';
 // The hosted file is hls.js 1.6.16 with a wrapper that stores the `Hls` class on the script
 // element that loads the file. It sets no global. The browser runs the file only if it matches
 // the hash. To change the version, upload a new file and change the URL and the hash together.
+// The language texts `livestream.error_hls_file_download_failed` and
+// `livestream.error_hls_file_invalid` contain the URL too. Change it there as well.
 const HLS_SCRIPT_URL = 'https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js';
 const HLS_SCRIPT_INTEGRITY =
   'sha384-+PN8KWOB2C8jxnSNjulQ65AjqD7ueWM0u+LIrl/BljqQgT5I8L93I0K11HhqWUFD';
@@ -185,6 +187,7 @@ export class RtkLivestreamPlayer {
 
   private cleanupPlayer = () => {
     this.playerState = PlayerState.IDLE;
+    this.playerError = null;
     this.meeting?.participants?.pip?.removeLivestreamPlaybackSource();
     if (this.videoRef) {
       this.hls?.destroy();
@@ -344,6 +347,7 @@ export class RtkLivestreamPlayer {
   /**
    * Downloads hls.js from the CDN, so that it is not part of the UI Kit bundle.
    * The players on a page share one download. A failed download is tried again on the next call.
+   * An error of this method has a `languageKey`: the key of the text that the viewer sees.
    * @returns the `Hls` class
    */
   private loadHls = (): Promise<typeof Hls> => {
@@ -353,12 +357,29 @@ export class RtkLivestreamPlayer {
         hlsScript.src = HLS_SCRIPT_URL;
         hlsScript.integrity = HLS_SCRIPT_INTEGRITY;
         hlsScript.crossOrigin = 'anonymous';
-        // The hosted file stores the `Hls` class on its script element.
-        hlsScript.onload = () => resolveHls((hlsScript as unknown as { Hls: typeof Hls }).Hls);
+        hlsScript.onload = () => {
+          // The hosted file stores the `Hls` class on its script element.
+          const loadedHls = (hlsScript as unknown as { Hls?: typeof Hls }).Hls;
+          if (loadedHls) {
+            resolveHls(loadedHls);
+            return;
+          }
+          // The file at the URL is not the wrapped file. A second download gives the same
+          // file, so this failure stays and is not tried again.
+          rejectHls(
+            Object.assign(new Error(`The file from ${HLS_SCRIPT_URL} does not contain hls.js.`), {
+              languageKey: 'livestream.error_hls_file_invalid',
+            })
+          );
+        };
         hlsScript.onerror = () => {
           hlsScript.remove();
           hlsDownload = undefined;
-          rejectHls(new Error(`Could not load ${HLS_SCRIPT_URL}`));
+          rejectHls(
+            Object.assign(new Error(`Download from ${HLS_SCRIPT_URL} failed.`), {
+              languageKey: 'livestream.error_hls_file_download_failed',
+            })
+          );
         };
         document.head.appendChild(hlsScript);
       });
@@ -367,13 +388,18 @@ export class RtkLivestreamPlayer {
   };
 
   private initialiseAndPlayStream = async () => {
+    // The language key of the message that the viewer sees if this start fails.
+    let errorMessageKey = 'livestream.error.unknown';
     try {
       this.meeting.__internals__.logger.info(
         `rtk-livestream-player:: About to initialise HLS. VideoRef? ${!!this
           .videoRef} playbackUrl: ${this.playbackUrl}`
       );
       // hls.js is downloaded here, when a livestream starts to play. It is not in the bundle.
-      const Hls = await this.loadHls();
+      const Hls = await this.loadHls().catch((hlsLoadError) => {
+        errorMessageKey = hlsLoadError.languageKey;
+        throw hlsLoadError;
+      });
       // While hls.js loads, the livestream can stop, the player can be removed,
       // or a second call can start the player.
       if (!this.videoRef || !this.playbackUrl || this.hls) return;
@@ -487,6 +513,9 @@ export class RtkLivestreamPlayer {
         // Setup listeners to show current time and total duration
         this.videoRef.addEventListener('timeupdate', this.updateProgress);
         this.statsIntervalTimer = setInterval(this.updateHlsStatsPeriodically, 1000);
+        // The start is complete, so the error of an earlier start that failed is over.
+        // It is removed only here: a start that fails must not change it, see the catch below.
+        this.playerError = null;
       } else {
         this.isSupported = false;
       }
@@ -494,6 +523,10 @@ export class RtkLivestreamPlayer {
       this.meeting.__internals__.logger.error(`rtk-livestream-player:: HLS couldn't initialise.`, {
         error,
       });
+      // The viewer sees the error message, not a spinner that never ends.
+      // The error is set once. A new object after every failure would render the player again,
+      // each render starts the player again, and a download that keeps failing would loop.
+      if (!this.playerError) this.playerError = { message: errorMessageKey };
       // Retry with user gesture
     }
   };
