@@ -1,3 +1,10 @@
+## [2.2.1-staging.1](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.2.0...@cloudflare/realtimekit-ui-v2.2.1-staging.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **bundle-size:** removed hls from inline bundle, added bundle visualizer ([#247](https://github.com/cloudflare/realtimekit-ui/issues/247)) ([4b308f1](https://github.com/cloudflare/realtimekit-ui/commit/4b308f1978884363c1663b437f2a2b039214d188))
+
 # [2.2.0](https://github.com/cloudflare/realtimekit-ui/compare/@cloudflare/realtimekit-ui-v2.1.0...@cloudflare/realtimekit-ui-v2.2.0) (2026-12-02)
 
 
