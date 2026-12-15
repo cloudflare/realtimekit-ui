@@ -5,7 +5,7 @@ import { Meeting } from '../../types/rtk-client';
 import { RtkI18n, useLanguage } from '../../lib/lang';
 import { RTKParticipants } from '@cloudflare/realtimekit';
 import { SyncWithStore } from '../../utils/sync-with-store';
-import debounce from 'lodash/debounce';
+import debounce from 'lodash-es/debounce';
 
 export type GridPaginationVariants = 'solid' | 'rounded' | 'grid';
 

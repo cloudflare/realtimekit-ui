@@ -11,7 +11,8 @@ const esModules = ['lodash-es'].join('|');
 
 export const config: Config = {
   namespace: 'realtimekit-ui',
-  sourceMap: false,
+  // Source maps are written only for `npm run bundle-treemap`, which sets ANALYZE_BUNDLE.
+  sourceMap: Boolean(process.env.ANALYZE_BUNDLE),
   devServer: {
     openBrowser: false,
   },

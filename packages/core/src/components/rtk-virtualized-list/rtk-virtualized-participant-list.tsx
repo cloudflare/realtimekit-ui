@@ -1,5 +1,5 @@
 import { Component, h, Prop, State, Element, Watch } from '@stencil/core';
-import { debounce } from 'lodash-es';
+import debounce from 'lodash-es/debounce';
 import { Peer } from '../..';
 
 @Component({

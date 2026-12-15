@@ -5,7 +5,7 @@ import { RtkI18n, useLanguage } from '../../lib/lang';
 import { Meeting, Peer } from '../../types/rtk-client';
 import { Size, States } from '../../types/props';
 import { UIConfig } from '../../types/ui-config';
-import debounce from 'lodash/debounce';
+import debounce from 'lodash-es/debounce';
 import { DefaultProps, Render } from '../../lib/render';
 import { RTKPlugin, leaveRoomState } from '@cloudflare/realtimekit';
 import { isLiveStreamViewer } from '../../utils/livestream';

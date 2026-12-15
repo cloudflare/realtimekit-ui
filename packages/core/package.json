@@ -36,6 +36,7 @@
   },
   "scripts": {
     "build": "stencil build && rollup --config rollup.config.mjs",
+    "bundle-treemap": "ANALYZE_BUNDLE=1 npm run build && node scripts/draw-loader-bundle-treemap.mjs",
     "start": "stencil build --dev --watch --serve",
     "test": "stencil test --spec --e2e",
     "test:spec": "stencil test --spec --watchAll",
@@ -55,12 +56,11 @@
   "dependencies": {
     "@floating-ui/dom": "^1.7.4",
     "hark": "^1.2.3",
-    "hls.js": "^1.5.17",
     "lodash-es": "^4.17.21",
     "resize-observer-polyfill": "^1.5.1"
   },
   "devDependencies": {
-    "@cloudflare/realtimekit": "^2.2.0-staging.14",
+    "@cloudflare/realtimekit": "^2.2.1-staging.2",
     "@rollup/plugin-commonjs": "^28.0.2",
     "@rollup/plugin-node-resolve": "^16.0.0",
     "@rollup/plugin-terser": "^0.4.4",
@@ -80,11 +80,13 @@
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^8.5.0",
     "eslint-plugin-prettier": "^4.0.0",
+    "hls.js": "^1.5.17",
     "jest": "^29.7.0",
     "jest-cli": "^29.7.0",
     "puppeteer": "24.9.0",
     "rollup": "^4.32.1",
     "rollup-plugin-node-polyfills": "^0.2.1",
+    "rollup-plugin-visualizer": "^5.14.0",
     "tailwindcss": "3.1.0"
   },
   "license": "UNLICENSED",

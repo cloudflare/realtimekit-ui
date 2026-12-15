@@ -17,6 +17,12 @@ p {
   @apply text-text-700 text-text-lg my-1;
 }
 
+/* An error message can be long, for example with a URL in it. */
+.loader p {
+  @apply px-4 text-center;
+  overflow-wrap: anywhere;
+}
+
 
 .unmute-popup {
   @apply bg-background-800 absolute !z-30 flex w-72 flex-col rounded-md p-4 text-center;

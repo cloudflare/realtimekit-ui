@@ -337,6 +337,10 @@ export const defaultLanguage = {
   'livestream.waiting_on_manual_ingestion': 'Please ingest livestream media.',
   'livestream.error.not_supported': 'Player not supported.',
   'livestream.error.not_found': 'Playback URL not found.',
+  'livestream.error_hls_file_download_failed':
+    'Could not load the livestream player. Download from https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js failed.',
+  'livestream.error_hls_file_invalid':
+    'Could not load the livestream player. The file from https://rtk-assets.realtime.cloudflare.com/hls.js/rtk-hls-1.6.16.js does not contain hls.js.',
   'livestream.error.unknown': 'An unknown error occurred.',
   'livestream.error.sync': 'Could not sync livestream, please try again later.',
   'livestream.error.start': 'Error while starting livestream.',
