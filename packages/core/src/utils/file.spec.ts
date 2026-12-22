@@ -1,4 +1,4 @@
-import { getFileSize, getFileName, getExtension } from './file';
+import { downloadFile, getFileSize, getFileName, getExtension } from './file';
 
 describe('util:file:getFileSize()', () => {
   test('should work with abnormal values', () => {
@@ -39,5 +39,37 @@ describe('util:file:getExtension()', () => {
 
   test('should work with invalid file names', () => {
     expect(getExtension('test.pdf#?abc=def#testhash')).toBe('pdf');
+  });
+});
+
+describe('util:file:downloadFile()', () => {
+  const link = 'https://example.com/test.pdf';
+  const originalFetch = globalThis.fetch;
+  const originalOpen = window.open;
+
+  beforeEach(() => {
+    window.open = jest.fn();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    window.open = originalOpen;
+  });
+
+  test('should open the link in a new tab when the request is blocked', async () => {
+    // fetch rejects when CORS blocks the response or the network request fails
+    globalThis.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await downloadFile(link);
+
+    expect(window.open).toHaveBeenCalledWith(link, '_blank');
+  });
+
+  test('should open the link in a new tab when the response is not ok', async () => {
+    globalThis.fetch = jest.fn().mockResolvedValue({ ok: false });
+
+    await downloadFile(link);
+
+    expect(window.open).toHaveBeenCalledWith(link, '_blank');
   });
 });

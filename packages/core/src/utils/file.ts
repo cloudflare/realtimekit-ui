@@ -44,9 +44,10 @@ export const downloadFile = async (
   link = sanitizeLink(link);
   let name = options?.name;
 
-  const res = await fetch(link);
+  // fetch rejects when CORS blocks the response
+  const res = await fetch(link).catch(() => null);
 
-  if (!res.ok) {
+  if (!res?.ok) {
     // if unable to download file (CORS or some other error)
     // open the URL in new tab
     window.open(link, '_blank');
